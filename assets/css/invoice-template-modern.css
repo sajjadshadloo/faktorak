@@ -1,11 +1,11 @@
 .faktorak-invoice {
-  --fak-primary: #2563eb;
+  --fak-primary: #153677;
   --fak-border: #e5e7eb;
   --fak-text: #111827;
   --fak-muted: #6b7280;
   --fak-bg: #ffffff;
   --fak-soft: #f9fafb;
-  font-family: "iranyekan", sans-serif;
+  font-family: "Estedad", sans-serif;
   color: var(--fak-text);
   background: var(--fak-bg);
   max-width: 900px;
@@ -307,9 +307,5 @@ table.fak-items {
     border: 0;
     margin: 0;
     padding: 0;
-  }
-  @page {
-    size: A4;
-    margin: 10mm;
   }
 }

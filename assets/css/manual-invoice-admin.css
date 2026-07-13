@@ -1,20 +1,8 @@
-:root {
-  --fak-admin-bg-1: #f4f8ff;
-  --fak-admin-bg-2: #eef5ff;
-  --fak-admin-card: #ffffff;
-  --fak-admin-stroke: #d9e3f1;
-  --fak-admin-soft: #f6f9ff;
-  --fak-admin-title: #10233f;
-  --fak-admin-text: #223348;
-  --fak-admin-muted: #607086;
-  --fak-admin-primary: #1f6fb2;
-  --fak-admin-primary-2: #0f5f9d;
-  --fak-admin-shadow: none;
-}
+/* توکن‌های رنگ/شعاع در admin-ui.css (:root) تعریف شده‌اند — این فایل فقط از همان‌ها استفاده می‌کند. */
 
 .faktorak-manual-wrap {
-  max-width: 1260px;
-  margin: 18px auto 0;
+  max-width: none;
+  margin: 18px 0 0;
   padding: 8px;
   color: var(--fak-admin-text);
 }
@@ -28,9 +16,9 @@
 .faktorak-created-notice {
   margin: 0 0 16px !important;
   padding: 14px 16px !important;
-  border-radius: 16px !important;
-  border-color: #c9d8eb !important;
-  background: linear-gradient(180deg, #f8fbff, #f3f8ff);
+  border-radius: var(--fak-admin-radius, 12px) !important;
+  border-color: var(--fak-admin-stroke) !important;
+  background: var(--fak-admin-soft);
 }
 
 .faktorak-created-notice > p {
@@ -60,15 +48,15 @@
   max-width: 100% !important;
   margin: 10px 0 0 !important;
   padding: 10px;
-  border: 1px solid #d5e1ef;
-  border-radius: 12px;
+  border: 1px solid var(--fak-admin-stroke);
+  border-radius: var(--fak-admin-radius-sm, 10px);
   background: #fff;
 }
 
 .faktorak-created-link-label {
   display: block !important;
   margin-bottom: 8px !important;
-  color: #3a4d66;
+  color: var(--fak-admin-text);
   font-weight: 600;
 }
 
@@ -77,9 +65,9 @@
   margin-top: 0 !important;
   direction: ltr;
   text-align: left;
-  background: #f7fbff;
-  border: 1px solid #c9d8eb;
-  border-radius: 10px;
+  background: var(--fak-admin-soft);
+  border: 1px solid var(--fak-admin-stroke-strong);
+  border-radius: var(--fak-admin-radius-sm, 10px);
   min-height: 40px;
 }
 
@@ -97,23 +85,23 @@
 }
 
 .fak-input-payment {
-  border-color: #93c5fd !important;
-  background: linear-gradient(180deg, #f8fbff, #f1f7ff) !important;
+  border-color: var(--fak-admin-primary-stroke) !important;
+  background: var(--fak-admin-primary-soft) !important;
 }
 
 .faktorak-pay-btn {
-  border: 1px solid #1d4ed8 !important;
-  background: linear-gradient(180deg, #3b82f6, #2563eb) !important;
+  border: 1px solid var(--fak-admin-primary) !important;
+  background: var(--fak-admin-primary) !important;
   color: #fff !important;
-  border-radius: 10px !important;
+  border-radius: var(--fak-admin-radius-sm, 10px) !important;
   font-weight: 600 !important;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 2px 8px rgba(21, 54, 119, 0.22);
 }
 
 .faktorak-pay-btn:hover,
 .faktorak-pay-btn:focus {
-  background: linear-gradient(180deg, #4d8ffa, #2f6ef0) !important;
-  border-color: #1e40af !important;
+  background: var(--fak-admin-primary-hover) !important;
+  border-color: var(--fak-admin-primary-hover) !important;
   color: #fff !important;
 }
 
@@ -122,17 +110,17 @@
 }
 
 .faktorak-pay-copy-btn {
-  border-color: #bfdbfe !important;
-  background: #eff6ff !important;
-  color: #1d4ed8 !important;
+  border-color: var(--fak-admin-primary-stroke) !important;
+  background: var(--fak-admin-primary-soft) !important;
+  color: var(--fak-admin-primary) !important;
   font-weight: 600 !important;
 }
 
 .faktorak-pay-copy-btn:hover,
 .faktorak-pay-copy-btn:focus {
-  border-color: #93c5fd !important;
-  background: #dbeafe !important;
-  color: #1e40af !important;
+  border-color: var(--fak-admin-primary) !important;
+  background: var(--fak-admin-primary) !important;
+  color: #fff !important;
 }
 
 .faktorak-manual-header {
@@ -141,44 +129,10 @@
   margin: 0 auto 16px;
   padding: 20px 22px;
   border: 1px solid var(--fak-admin-stroke);
-  border-radius: 18px;
-  background: linear-gradient(
-    135deg,
-    var(--fak-admin-bg-1),
-    var(--fak-admin-bg-2)
-  );
-  box-shadow: none;
+  border-radius: var(--fak-admin-radius, 12px);
+  background: var(--fak-admin-card);
+  box-shadow: var(--fak-admin-shadow);
   text-align: center;
-}
-
-.faktorak-manual-header::before {
-  content: "";
-  position: absolute;
-  inset: -60px auto auto -30px;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(31, 111, 178, 0.16),
-    rgba(31, 111, 178, 0)
-  );
-  pointer-events: none;
-}
-
-.faktorak-manual-header::after {
-  content: "";
-  position: absolute;
-  inset: auto -40px -70px auto;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(16, 35, 63, 0.14),
-    rgba(16, 35, 63, 0)
-  );
-  pointer-events: none;
 }
 
 .faktorak-manual-header h1 {
@@ -200,9 +154,9 @@
 .faktorak-manual-card {
   background: var(--fak-admin-card);
   border: 1px solid var(--fak-admin-stroke);
-  border-radius: 18px;
+  border-radius: var(--fak-admin-radius, 12px);
   padding: 20px;
-  box-shadow: none;
+  box-shadow: var(--fak-admin-shadow);
 }
 
 .faktorak-manual-grid {
@@ -255,8 +209,8 @@
   width: 100%;
   margin: 0;
   min-height: 40px;
-  border: 1px solid #c9d8eb;
-  border-radius: 11px;
+  border: 1px solid var(--fak-admin-stroke-strong);
+  border-radius: var(--fak-admin-radius-sm, 10px);
   background: #fff;
   box-shadow: none;
 }
@@ -271,16 +225,16 @@
 .faktorak-field textarea:focus,
 .faktorak-list-filters input:focus,
 .faktorak-list-filters select:focus {
-  border-color: #c9d8eb;
-  box-shadow: none;
+  border-color: var(--fak-admin-primary);
+  box-shadow: 0 0 0 2px rgba(21, 54, 119, 0.14);
   outline: none;
 }
 
 .faktorak-products-card {
   border: 1px solid var(--fak-admin-stroke);
-  border-radius: 16px;
+  border-radius: var(--fak-admin-radius, 12px);
   padding: 14px;
-  background: linear-gradient(180deg, #f8fbff, #f2f7ff);
+  background: var(--fak-admin-card);
 }
 
 .faktorak-products-head {
@@ -312,9 +266,9 @@
 }
 
 .faktorak-products-table thead th {
-  background: #ecf3ff;
+  background: #f3f4f6;
   border-bottom: 1px solid var(--fak-admin-stroke);
-  color: #26384f;
+  color: var(--fak-admin-filter, #2a2a2a);
   text-align: center;
   vertical-align: middle;
   white-space: nowrap;
@@ -350,6 +304,13 @@
   width: 12%;
 }
 
+.faktorak-products-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .faktorak-products-table .faktorak-product-search,
 .faktorak-products-table .faktorak-product-name,
 .faktorak-products-table .faktorak-product-sku,
@@ -371,6 +332,21 @@
 .faktorak-products-table .faktorak-product-price {
   text-align: center;
   direction: ltr;
+}
+
+.faktorak-products-table tr.is-custom-item td {
+  background: #fbfdff;
+}
+
+.faktorak-products-table tr.is-custom-item .faktorak-product-name,
+.faktorak-products-table tr.is-custom-item .faktorak-product-sku {
+  color: var(--fak-admin-primary);
+  font-weight: 700;
+}
+
+.faktorak-products-table tr.is-custom-item .faktorak-product-price {
+  background: #fff;
+  border-color: var(--fak-admin-primary-stroke);
 }
 
 .faktorak-qty-control {
@@ -445,24 +421,20 @@
 .faktorak-manual-wrap .button,
 .faktorak-manual-wrap .button.button-large,
 .faktorak-manual-wrap .button.button-small {
-  border-radius: 11px;
-  border-color: #b6c9e2;
+  border-radius: var(--fak-admin-radius-sm, 10px);
+  border-color: var(--fak-admin-stroke-strong);
   min-height: 36px;
 }
 
 .faktorak-manual-wrap .button-primary {
-  background: linear-gradient(
-    180deg,
-    var(--fak-admin-primary),
-    var(--fak-admin-primary-2)
-  );
-  border-color: var(--fak-admin-primary-2);
+  background: var(--fak-admin-primary);
+  border-color: var(--fak-admin-primary);
   color: #fff;
 }
 
 .faktorak-manual-wrap .button-primary:hover {
-  background: linear-gradient(180deg, #237bc4, #1268a8);
-  border-color: #1268a8;
+  background: var(--fak-admin-primary-hover);
+  border-color: var(--fak-admin-primary-hover);
 }
 
 .faktorak-manual-actions {
@@ -537,8 +509,8 @@
 }
 
 .faktorak-manual-card .widefat th {
-  background: #edf4ff;
-  color: #2a3d55;
+  background: #f3f4f6;
+  color: var(--fak-admin-filter, #2a2a2a);
 }
 
 .faktorak-manual-card .widefat td {
@@ -599,7 +571,7 @@
 /* Cleaner layout for invoice list page */
 body.shipping-invoice-settings_page_faktorak-manual-invoices-list
   .faktorak-manual-wrap {
-  max-width: 1320px;
+  max-width: none;
 }
 
 body.shipping-invoice-settings_page_faktorak-manual-invoices-list
@@ -764,10 +736,10 @@ body.shipping-invoice-settings_page_faktorak-manual-invoices-list
   .faktorak-open-links-modal {
   min-height: 34px;
   min-width: 108px;
-  border-radius: 9px;
-  border-color: #93c5fd;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border-radius: var(--fak-admin-radius-sm, 10px);
+  border-color: var(--fak-admin-primary-stroke);
+  background: var(--fak-admin-primary-soft);
+  color: var(--fak-admin-primary);
   font-weight: 600;
 }
 
@@ -775,9 +747,9 @@ body.shipping-invoice-settings_page_faktorak-manual-invoices-list
   .faktorak-open-links-modal:hover,
 body.shipping-invoice-settings_page_faktorak-manual-invoices-list
   .faktorak-open-links-modal:focus {
-  background: #dbeafe;
-  border-color: #60a5fa;
-  color: #1e40af;
+  background: var(--fak-admin-primary);
+  border-color: var(--fak-admin-primary);
+  color: #fff;
 }
 
 body.faktorak-modal-open {

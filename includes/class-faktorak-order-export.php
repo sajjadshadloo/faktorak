@@ -9,7 +9,6 @@ class Faktorak_Order_Export {
     public static function init() {
         add_action( 'admin_post_faktorak_export_orders', array( __CLASS__, 'handle_export' ) );
         add_action( 'admin_post_faktorak_bulk_invoice_pdf', array( __CLASS__, 'handle_bulk_invoice_pdf' ) );
-        add_action( 'admin_post_faktorak_bulk_invoice_zip', array( __CLASS__, 'handle_bulk_invoice_zip' ) );
     }
 
     public static function render_admin_page() {
@@ -17,10 +16,12 @@ class Faktorak_Order_Export {
             wp_die( esc_html__( 'شما دسترسی لازم را ندارید.', 'faktorak' ) );
         }
 
-        $limit  = isset( $_GET['faktorak_limit'] ) ? max( 1, min( 500, absint( $_GET['faktorak_limit'] ) ) ) : 100;
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only preview filters on a capability-gated admin page (see current_user_can above); the actual export is nonce-verified in verify_request().
+        $limit  = isset( $_GET['faktorak_limit'] ) ? max( 1, min( 500, absint( wp_unslash( $_GET['faktorak_limit'] ) ) ) ) : 100;
         $status = isset( $_GET['faktorak_status'] ) ? sanitize_text_field( wp_unslash( $_GET['faktorak_status'] ) ) : '';
         $date_from = isset( $_GET['faktorak_date_from'] ) ? self::sanitize_date_param( wp_unslash( $_GET['faktorak_date_from'] ) ) : '';
         $date_to   = isset( $_GET['faktorak_date_to'] ) ? self::sanitize_date_param( wp_unslash( $_GET['faktorak_date_to'] ) ) : '';
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $orders = self::get_orders_for_preview( $limit, $status, $date_from, $date_to );
         $statuses = wc_get_order_statuses();
         $columns = self::columns();
@@ -69,7 +70,6 @@ class Faktorak_Order_Export {
                 <?php wp_nonce_field( self::NONCE_ACTION, 'faktorak_export_nonce' ); ?>
                 <input type="hidden" name="action" value="faktorak_export_orders">
                 <input type="hidden" name="export_format" id="faktorak_export_format" value="csv">
-                <input type="hidden" name="pdf_delivery" id="faktorak_pdf_delivery" value="continuous">
                 <input type="hidden" name="limit" value="<?php echo esc_attr( $limit ); ?>">
                 <input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>">
                 <input type="hidden" name="date_from" value="<?php echo esc_attr( $date_from ); ?>">
@@ -104,7 +104,7 @@ class Faktorak_Order_Export {
                     <div class="fak-export-actions">
                         <button type="submit" class="button fak-black-btn" data-format="csv">دریافت CSV</button>
                         <button type="submit" class="button fak-black-btn" data-format="excel">دریافت Excel</button>
-                        <button type="button" class="button fak-outline-btn" id="faktorak-open-pdf-modal" data-format="pdf">فاکتور PDF دسته‌جمعی</button>
+                        <button type="submit" class="button fak-outline-btn" data-format="pdf">فاکتور PDF دسته‌جمعی</button>
                     </div>
                 </div>
 
@@ -144,127 +144,8 @@ class Faktorak_Order_Export {
                     </table>
                 </div>
 
-                <div class="fak-modal-backdrop" id="faktorak-pdf-modal" hidden>
-                    <div class="fak-modal" role="dialog" aria-modal="true" aria-labelledby="faktorak-pdf-modal-title">
-                        <button type="button" class="fak-modal-close" id="faktorak-pdf-modal-close" aria-label="بستن">×</button>
-                        <h3 id="faktorak-pdf-modal-title">نوع خروجی فاکتور PDF</h3>
-                        <p>خروجی PDF را به چه شکل می‌خواهید؟</p>
-                        <div class="fak-modal-options">
-                            <button type="button" class="fak-modal-option" data-pdf-delivery="continuous">
-                                <strong>پشت سر هم</strong>
-                                <span>همه فاکتورها داخل یک صفحه چاپی حرفه‌ای، مثل نسخه فعلی.</span>
-                            </button>
-                            <button type="button" class="fak-modal-option" data-pdf-delivery="zip">
-                                <strong>زیپ فاکتورهای جداگانه</strong>
-                                <span>برای هر سفارش یک فایل فاکتور جداگانه و آماده چاپ/PDF داخل ZIP ساخته می‌شود.</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
             </form>
 
-            <script>
-            (function(){
-                const form = document.getElementById('faktorak-export-form');
-                const formatInput = document.getElementById('faktorak_export_format');
-                const pdfDeliveryInput = document.getElementById('faktorak_pdf_delivery');
-                const selectAll = document.getElementById('faktorak-select-all');
-                const modal = document.getElementById('faktorak-pdf-modal');
-                const openModal = document.getElementById('faktorak-open-pdf-modal');
-                const closeModal = document.getElementById('faktorak-pdf-modal-close');
-                const modeRadios = document.querySelectorAll('input[name="export_field_mode"]');
-                const fieldGrid = document.getElementById('faktorak-field-grid');
-                const fieldChecks = document.querySelectorAll('input[name="export_fields[]"]');
-
-                function initFaktorakDatepicker(attempt){
-                    attempt = attempt || 1;
-                    if (!window.jQuery) {
-                        if (attempt < 12) setTimeout(function(){ initFaktorakDatepicker(attempt + 1); }, 150);
-                        return;
-                    }
-                    const $ = window.jQuery;
-                    const $fields = $('.fak-datepicker');
-                    if (!$fields.length) return;
-
-                    if ($.fn && $.fn.datepicker) {
-                        $fields.each(function(){
-                            const $field = $(this);
-                            if ($field.data('faktorak-datepicker-ready')) return;
-                            $field.data('faktorak-datepicker-ready', true);
-                            $field.datepicker({
-                                dateFormat: 'yy-mm-dd',
-                                changeMonth: true,
-                                changeYear: true,
-                                showButtonPanel: true,
-                                closeText: 'بستن',
-                                currentText: 'امروز',
-                                monthNames: ['ژانویه','فوریه','مارس','آوریل','مه','ژوئن','ژوئیه','اوت','سپتامبر','اکتبر','نوامبر','دسامبر'],
-                                monthNamesShort: ['ژان','فور','مار','آور','مه','ژوئن','ژوئیه','اوت','سپ','اکت','نوا','دسا'],
-                                dayNames: ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'],
-                                dayNamesShort: ['یک','دو','سه','چهار','پنج','جمعه','شنبه'],
-                                dayNamesMin: ['ی','د','س','چ','پ','ج','ش'],
-                                isRTL: true,
-                                beforeShow: function(input, inst){
-                                    setTimeout(function(){
-                                        if (inst && inst.dpDiv) inst.dpDiv.attr('dir', 'rtl');
-                                    }, 0);
-                                }
-                            });
-                        });
-                    } else if (attempt < 12) {
-                        setTimeout(function(){ initFaktorakDatepicker(attempt + 1); }, 150);
-                    } else {
-                        // fallback امن: اگر به هر دلیل jQuery UI در محیط ادمین لود نشد، تقویم Native مرورگر فعال می‌شود.
-                        $fields.attr('type', 'date');
-                    }
-                }
-                if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', function(){ initFaktorakDatepicker(1); });
-                } else {
-                    initFaktorakDatepicker(1);
-                }
-
-                function syncFieldMode(){
-                    const custom = document.querySelector('input[name="export_field_mode"][value="custom"]')?.checked;
-                    if (fieldGrid) fieldGrid.setAttribute('aria-disabled', custom ? 'false' : 'true');
-                    fieldChecks.forEach(function(cb){ cb.disabled = !custom; });
-                }
-                modeRadios.forEach(function(r){ r.addEventListener('change', syncFieldMode); });
-                syncFieldMode();
-
-                if (selectAll) {
-                    selectAll.addEventListener('change', function(){
-                        document.querySelectorAll('input[name="order_ids[]"]').forEach(function(cb){ cb.checked = selectAll.checked; });
-                    });
-                }
-                if (form) {
-                    form.addEventListener('click', function(e){
-                        const btn = e.target.closest('button[data-format]');
-                        if (!btn) return;
-                        formatInput.value = btn.getAttribute('data-format');
-                    });
-                }
-                if (openModal && modal) {
-                    openModal.addEventListener('click', function(){
-                        formatInput.value = 'pdf';
-                        modal.hidden = false;
-                    });
-                }
-                if (closeModal && modal) {
-                    closeModal.addEventListener('click', function(){ modal.hidden = true; });
-                }
-                if (modal) {
-                    modal.addEventListener('click', function(e){
-                        if (e.target === modal) { modal.hidden = true; return; }
-                        const opt = e.target.closest('[data-pdf-delivery]');
-                        if (!opt) return;
-                        pdfDeliveryInput.value = opt.getAttribute('data-pdf-delivery');
-                        modal.hidden = true;
-                        form.submit();
-                    });
-                }
-            })();
-            </script>
         </div>
         <?php
     }
@@ -276,10 +157,6 @@ class Faktorak_Order_Export {
         $fields = self::get_selected_fields_from_request();
 
         if ( 'pdf' === $format ) {
-            $delivery = isset( $_POST['pdf_delivery'] ) ? sanitize_key( wp_unslash( $_POST['pdf_delivery'] ) ) : 'continuous';
-            if ( 'zip' === $delivery ) {
-                self::output_invoice_zip( $orders, $fields );
-            }
             self::render_bulk_invoice_document( $orders, $fields );
             exit;
         }
@@ -300,18 +177,6 @@ class Faktorak_Order_Export {
         $date_to   = isset( $_GET['date_to'] ) ? self::sanitize_date_param( wp_unslash( $_GET['date_to'] ) ) : '';
         $orders = self::query_orders( $ids, $limit, $status, $date_from, $date_to );
         self::render_bulk_invoice_document( $orders, self::get_default_fields() );
-        exit;
-    }
-
-    public static function handle_bulk_invoice_zip() {
-        self::verify_request( 'get' );
-        $ids = isset( $_GET['order_ids'] ) ? array_filter( array_map( 'absint', explode( ',', sanitize_text_field( wp_unslash( $_GET['order_ids'] ) ) ) ) ) : array();
-        $limit  = isset( $_GET['limit'] ) ? max( 1, min( 500, absint( $_GET['limit'] ) ) ) : 100;
-        $status = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
-        $date_from = isset( $_GET['date_from'] ) ? self::sanitize_date_param( wp_unslash( $_GET['date_from'] ) ) : '';
-        $date_to   = isset( $_GET['date_to'] ) ? self::sanitize_date_param( wp_unslash( $_GET['date_to'] ) ) : '';
-        $orders = self::query_orders( $ids, $limit, $status, $date_from, $date_to );
-        self::output_invoice_zip( $orders, self::get_default_fields() );
         exit;
     }
 
@@ -578,78 +443,52 @@ class Faktorak_Order_Export {
         return $values;
     }
 
-    private static function output_invoice_zip( $orders, $fields ) {
-        if ( ! class_exists( 'ZipArchive' ) ) {
-            wp_die( esc_html__( 'افزونه ZipArchive روی هاست فعال نیست. برای خروجی ZIP باید اکستنشن zip در PHP فعال باشد.', 'faktorak' ) );
+    private static function enqueue_bulk_invoice_assets() {
+        if ( function_exists( 'faktorak_enqueue_custom_fonts_style' ) ) {
+            faktorak_enqueue_custom_fonts_style();
         }
-        $upload_dir = wp_upload_dir();
-        $tmp_dir = trailingslashit( $upload_dir['basedir'] ) . 'faktorak-temp';
-        if ( ! wp_mkdir_p( $tmp_dir ) ) {
-            wp_die( esc_html__( 'امکان ساخت پوشه موقت برای خروجی وجود ندارد.', 'faktorak' ) );
-        }
-        $zip_path = trailingslashit( $tmp_dir ) . 'faktorak-invoices-' . gmdate( 'Y-m-d-His' ) . '.zip';
-        $zip = new ZipArchive();
-        if ( true !== $zip->open( $zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
-            wp_die( esc_html__( 'امکان ساخت فایل ZIP وجود ندارد.', 'faktorak' ) );
-        }
-        $zip->addFromString( 'README.txt', "Faktorak bulk invoice export\nEach invoice is saved as a separate printable HTML document. Open each file in a browser and choose Print / Save as PDF.\n" );
-        foreach ( $orders as $order ) {
-            if ( ! $order || ! is_a( $order, 'WC_Order' ) ) { continue; }
-            $filename = 'invoice-' . sanitize_file_name( $order->get_order_number() ) . '.html';
-            $zip->addFromString( $filename, self::get_single_invoice_html( $order, $fields, true ) );
-        }
-        $zip->close();
+        $assets_url = function_exists( 'faktorak_get_assets_url' ) ? faktorak_get_assets_url() : plugin_dir_url( __FILE__ ) . '../assets/';
+        $version    = defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0';
 
-        nocache_headers();
-        header( 'Content-Type: application/zip' );
-        header( 'Content-Disposition: attachment; filename=faktorak-invoices-' . gmdate( 'Y-m-d-His' ) . '.zip' );
-        header( 'Content-Length: ' . filesize( $zip_path ) );
-        readfile( $zip_path );
-        @unlink( $zip_path );
-        exit;
+        if ( ! wp_style_is( 'faktorak-bulk-invoice-print', 'registered' ) ) {
+            wp_register_style( 'faktorak-bulk-invoice-print', $assets_url . 'css/bulk-invoice-print.css', array( 'faktorak-custom-fonts' ), $version );
+        }
+        wp_enqueue_style( 'faktorak-bulk-invoice-print' );
+
+        if ( function_exists( 'faktorak_enqueue_print_script' ) ) {
+            faktorak_enqueue_print_script();
+        }
     }
 
     private static function render_bulk_invoice_document( $orders, $fields ) {
+        self::enqueue_bulk_invoice_assets();
+        nocache_headers();
         ?>
         <!doctype html>
         <html lang="fa" dir="rtl">
         <head>
             <meta charset="UTF-8">
             <title>فاکتور گروهی سفارشات</title>
-            <?php echo self::invoice_print_styles(); ?>
+            <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-bulk-invoice-print' ) ); ?>
+            <?php wp_print_head_scripts(); ?>
         </head>
-        <body>
+        <body data-faktorak-auto-print="1">
             <div class="toolbar">
                 <strong>فاکتور گروهی سفارشات - تعداد: <?php echo esc_html( count( $orders ) ); ?></strong>
-                <button class="btn" onclick="window.print()">چاپ / ذخیره PDF</button>
+                <button type="button" class="btn" data-faktorak-print="1">چاپ / ذخیره PDF</button>
             </div>
             <?php foreach ( $orders as $order ) :
                 if ( ! $order || ! is_a( $order, 'WC_Order' ) ) { continue; }
                 echo self::render_single_invoice_section( $order, $fields );
             endforeach; ?>
-            <script>window.addEventListener('load',function(){ setTimeout(function(){ window.print(); }, 500); });</script>
+            <?php wp_print_footer_scripts(); ?>
         </body>
         </html>
         <?php
     }
 
-    private static function get_single_invoice_html( $order, $fields, $auto_print = false ) {
-        $html  = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>فاکتور #' . esc_html( $order->get_order_number() ) . '</title>';
-        $html .= self::invoice_print_styles();
-        $html .= '</head><body>';
-        if ( ! $auto_print ) {
-            $html .= '<div class="toolbar"><strong>فاکتور #' . esc_html( $order->get_order_number() ) . '</strong><button class="btn" onclick="window.print()">چاپ / ذخیره PDF</button></div>';
-        }
-        $html .= self::render_single_invoice_section( $order, $fields, true );
-        if ( $auto_print ) {
-            $html .= '<script>window.addEventListener("load",function(){ setTimeout(function(){ window.print(); }, 500); });</script>';
-        }
-        $html .= '</body></html>';
-        return $html;
-    }
-
     private static function render_single_invoice_section( $order, $fields, $single = false ) {
-        $settings = class_exists( 'Faktorak_Shipping_Invoice_Settings' ) ? new Faktorak_Shipping_Invoice_Settings() : ( class_exists( 'ShippingInvoiceSettings' ) ? new ShippingInvoiceSettings() : null );
+        $settings = class_exists( 'Faktorak_Shipping_Invoice_Settings' ) ? Faktorak_Shipping_Invoice_Settings::instance() : ( class_exists( 'ShippingInvoiceSettings' ) ? new ShippingInvoiceSettings() : null );
         $store_name = $settings ? ( $settings->get_setting( 'sender_name' ) ?: get_bloginfo( 'name' ) ) : get_bloginfo( 'name' );
         $store_logo = $settings ? $settings->get_setting( 'logo_url' ) : '';
         $store_address = $settings ? $settings->get_setting( 'sender_address' ) : '';
@@ -706,6 +545,7 @@ class Faktorak_Order_Export {
             <div class="totals">
                 <?php if ( $show( 'subtotal' ) ) : ?><div class="row"><span>جمع جزء</span><span><?php echo wp_kses_post( wc_price( $order->get_subtotal(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
                 <?php if ( $show( 'discount_total' ) ) : ?><div class="row"><span>تخفیف</span><span><?php echo wp_kses_post( wc_price( $order->get_discount_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
+                <?php foreach ( $order->get_fees() as $fee_item ) : ?><div class="row"><span><?php echo esc_html( $fee_item->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endforeach; ?>
                 <?php if ( $show( 'shipping_total' ) ) : ?><div class="row"><span>ارسال</span><span><?php echo wp_kses_post( wc_price( $order->get_shipping_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
                 <?php if ( $show( 'tax_total' ) ) : ?><div class="row"><span>مالیات</span><span><?php echo wp_kses_post( wc_price( $order->get_total_tax(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
                 <div class="row final"><span>مبلغ نهایی</span><span><?php echo wp_kses_post( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div>
@@ -714,23 +554,5 @@ class Faktorak_Order_Export {
         </section>
         <?php
         return ob_get_clean();
-    }
-
-    private static function invoice_print_styles() {
-        $font_url = function_exists( 'faktorak_get_assets_url' ) ? faktorak_get_assets_url() . 'fonts/iranyekanwebregularfanum.woff' : '';
-        $font_face = $font_url ? "@font-face{font-family:'iranyekan';src:url('" . esc_url( $font_url ) . "') format('woff');font-weight:400;font-style:normal;font-display:swap;}" : '';
-
-        return '<style>
-            ' . $font_face . '
-            body{font-family:"iranyekan",tahoma,arial,sans-serif;background:#f5f6f7;color:#111827;margin:0;padding:22px;direction:rtl;font-size:12px;line-height:1.8}
-            body *{font-family:"iranyekan",tahoma,arial,sans-serif}
-            .toolbar{position:sticky;top:0;z-index:5;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:11px 13px;margin:0 auto 16px;max-width:880px;display:flex;justify-content:space-between;gap:12px;align-items:center;box-shadow:0 8px 22px rgba(0,0,0,.055)}
-            .btn{background:#111827;color:#fff;border:none;border-radius:9px;padding:9px 15px;cursor:pointer;text-decoration:none;font-size:12px}
-            .invoice{background:#fff;max-width:880px;margin:0 auto 16px;border:1px solid #e5e7eb;border-radius:16px;padding:18px;page-break-after:always;box-sizing:border-box;box-shadow:0 10px 30px rgba(17,24,39,.05)}
-            .single-invoice{page-break-after:auto}.head{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #eceff3;padding-bottom:12px;margin-bottom:12px;align-items:center}.brand{display:flex;gap:10px;align-items:center}.brand img{width:50px;height:50px;object-fit:contain;border:1px solid #eef0f3;border-radius:10px;padding:4px}.brand h1{margin:0;font-size:16px;line-height:1.5;color:#111827;font-weight:700}.invoice-meta{text-align:left}.invoice-meta h2{margin:0 0 4px;font-size:13px;font-weight:700;color:#111827}.muted{color:#6b7280;font-size:10.5px;line-height:1.8}.store-meta{max-width:420px}
-            table{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px}.info-table-wrap{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;margin-bottom:12px}.info-table th{width:130px;background:#fafafa;color:#374151;border-bottom:1px solid #eceff3;padding:8px 10px;text-align:right;vertical-align:top;font-weight:700}.info-table td{border-bottom:1px solid #eceff3;padding:8px 10px;text-align:right;vertical-align:top;color:#111827}.info-table tr:last-child th,.info-table tr:last-child td{border-bottom:0}
-            .items-table{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;border-collapse:separate;border-spacing:0}.items-table th,.items-table td{border-left:1px solid #eceff3;border-bottom:1px solid #eceff3;padding:8px;text-align:center;vertical-align:top}.items-table th:last-child,.items-table td:last-child{border-left:0}.items-table tr:last-child td{border-bottom:0}.items-table th{background:#fafafa;color:#374151;font-weight:700}.right{text-align:right!important}.totals{width:300px;margin-right:auto;margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden}.totals .row{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #eceff3;padding:7px 10px;background:#fff}.totals .row:last-child{border-bottom:0}.totals .final{background:#111827;color:#fff;font-weight:700}.note-box{margin-top:12px;border:1px solid #e5e7eb;border-radius:12px;padding:10px;background:#fafafa}
-            @media print{body{background:#fff;padding:0}.toolbar{display:none}.invoice{border:0;border-radius:0;margin:0 auto;padding:7mm;max-width:none;box-shadow:none}@page{size:A4;margin:8mm}.head{padding-bottom:8px;margin-bottom:8px}.brand h1{font-size:15px}.invoice-meta h2{font-size:12px}.items-table th,.items-table td,.info-table th,.info-table td{padding:6px}.totals .row{padding:6px 9px}}
-        </style>';
     }
 }

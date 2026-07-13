@@ -8,7 +8,7 @@ body {
   font-size: 14px;
   color: #000;
   line-height: 1.8;
-  font-family: "iranyekan", sans-serif !important;
+  font-family: "Estedad", sans-serif !important;
 }
 
 .container {
@@ -217,7 +217,7 @@ th.final {
   text-align: center;
 }
 .button {
-  background: #ff6347;
+  background: #153677;
   color: #fff;
   text-decoration: none;
   display: inline-block;

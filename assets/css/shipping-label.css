@@ -3,13 +3,14 @@ html, body {
     padding: 0;
     line-height: 1.8;
     font-size: 14px;
-    font-family: 'iranyekan', sans-serif !important;
+    font-family: 'Estedad', sans-serif !important;
 }
 .label-wrapper {
     background: repeating-linear-gradient(135deg, #CF2004 0px, #CF2004 15px, transparent 15px, transparent 25px, #3EA8F2 25px, #3EA8F2 40px, transparent 40px, transparent 50px);
     margin: 20px auto;
     max-width: 1000px;
     padding: 10px;
+    box-sizing: border-box;
 }
 .label-inner {
     background: #FFF;
@@ -17,7 +18,7 @@ html, body {
     border: 1px solid #000;
 }
 
-/* ⬇️ لوگو: جعبهٔ منعطف بدون کشیدگی */
+/*  لوگو: جعبهٔ منعطف بدون کشیدگی */
 .shop-logo{
     display:flex;
     justify-content:flex-end;
@@ -46,11 +47,14 @@ html, body {
 .table-bordered {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
 }
 .table-bordered th, .table-bordered td {
     border: 1px solid #000;
     padding: 8px 10px;
     vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
 }
 .title { font-weight: bold; }
 .order-info {
@@ -62,7 +66,7 @@ html, body {
 
 .print-buttons { text-align: center; margin-top: 20px; }
 .button {
-    background: #FF6347; color: #FFF; text-align: center;
+    background: #153677; color: #FFF; text-align: center;
     border-radius: 2px; line-height: 1.5; cursor: pointer;
     padding: 5px 15px; display: inline-block; border: none;
     text-decoration: none; margin: 0 5px;
@@ -70,6 +74,16 @@ html, body {
 @media print {
     *{ -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .print-buttons{ display: none !important; }
+    /* روی هر سایز کاغذ (A4/A5/...) برچسب کل عرض را بگیرد و متعادل بماند */
+    @page { margin: 8mm; }
+    html, body { width: auto; }
+    .label-wrapper {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+        box-sizing: border-box;
+    }
+    .label-inner { box-sizing: border-box; }
 }
 
 .faktorak-qr img,

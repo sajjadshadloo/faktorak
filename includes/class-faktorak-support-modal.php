@@ -7,34 +7,7 @@ class Faktorak_Support_Modal {
     private const DONATION_BANK        = 'بلو بانک';
     private const DONATION_HOLDER      = 'سجـاد شــادلو ';
 
-    public function __construct() {
-        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
-    }
-
-    private function can_show() {
-        return current_user_can( 'manage_options' ) || current_user_can( 'manage_woocommerce' );
-    }
-
-    private function is_faktorak_screen( $hook ) {
-        if ( false !== strpos( (string) $hook, 'shipping-invoice-settings' ) || false !== strpos( (string) $hook, 'faktorak-manual-invoices' ) ) {
-            return true;
-        }
-
-        $page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-        return in_array( $page, array( 'shipping-invoice-settings', 'faktorak-manual-invoices', 'faktorak-manual-invoices-list' ), true );
-    }
-
-    public function enqueue( $hook ) {
-        if ( ! $this->can_show() || ! $this->is_faktorak_screen( $hook ) ) {
-            return;
-        }
-
-        add_action( 'admin_head', array( $this, 'styles' ) );
-    }
-
-    public function styles() {
-        self::print_styles();
-    }
+    // استایل‌های این تب به assets/css/admin-ui.css منتقل شده است.
 
     public static function render_admin_tab() {
         self::print_support_tab();
@@ -65,58 +38,6 @@ class Faktorak_Support_Modal {
         }
 
         return plugins_url( '../assets/images/Developers.jpg', __FILE__ );
-    }
-
-    private static function print_styles() {
-        ?>
-        <style>
-        .faktorak-support-tab,.faktorak-support-tab *{font-family:'iranyekan',Tahoma,Arial,sans-serif!important;box-sizing:border-box}
-        .faktorak-support-tab{display:grid;gap:18px;direction:rtl}
-        .faktorak-support-card{background:#111827;color:#fff;border-radius:22px;padding:24px;box-shadow:0 18px 48px rgba(15,23,42,.16);position:relative;overflow:hidden}
-        .faktorak-support-card:before{content:"";position:absolute;left:-80px;bottom:-100px;width:260px;height:260px;border-radius:999px;background:rgba(255,255,255,.06)}
-        .faktorak-support-card-inner{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.95fr);gap:24px;align-items:center}
-        .faktorak-support-kicker{display:inline-flex;align-items:center;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);border-radius:999px;padding:6px 11px;color:rgba(255,255,255,.82);font-size:12px;font-weight:800;margin-bottom:12px}
-        .faktorak-support-card h2{margin:0;color:#fff;font-size:20px;line-height:1.7}
-        .faktorak-support-card p{margin:8px 0 0;color:rgba(255,255,255,.76);font-size:13px;line-height:2}
-        .faktorak-support-person{display:flex;align-items:center;gap:13px;margin-top:16px}
-        .faktorak-support-avatar{width:58px;height:58px;border-radius:18px;object-fit:cover;display:block;flex:0 0 auto;border:2px solid rgba(255,255,255,.24);box-shadow:0 12px 28px rgba(0,0,0,.18)}
-        .faktorak-support-person strong{display:block;color:#fff;font-size:15px;margin-bottom:2px}
-        .faktorak-support-person a{color:#93c5fd;text-decoration:none;font-size:12px}
-        .faktorak-support-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-        .faktorak-support-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:12px;font-weight:800;transition:background .15s ease,transform .15s ease}
-        .faktorak-support-link:hover{background:rgba(255,255,255,.14);color:#fff;transform:translateY(-1px)}
-        .faktorak-support-link.is-muted{color:rgba(255,255,255,.48);cursor:not-allowed}
-        .faktorak-support-link-main{display:flex;align-items:center;gap:9px;min-width:0}
-        .faktorak-support-icon{width:28px;height:28px;border-radius:10px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
-        .faktorak-support-icon svg{width:18px;height:18px;display:block}
-        .faktorak-support-link small{font-weight:500;color:rgba(255,255,255,.68);direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        .faktorak-support-note{margin-top:12px;color:rgba(255,255,255,.68);font-size:12px;line-height:1.9}
-        .faktorak-support-panel{background:#fff;border:1px solid #e5e7eb;border-radius:20px;padding:22px;box-shadow:0 16px 42px rgba(15,23,42,.06)}
-        .faktorak-donation-wrap{max-width:920px;margin:0 auto}
-        .faktorak-donation-header{text-align:center;margin-bottom:22px}
-        .faktorak-donation-heart{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;background:#ffe4e6;border-radius:50%;margin-bottom:12px}
-        .faktorak-donation-header h3{font-size:19px;font-weight:900;color:#111827;margin:0 0 8px}
-        .faktorak-donation-header p{font-size:13px;color:#64748b;max-width:650px;margin:0 auto;line-height:2}
-        .faktorak-donation-container{display:flex;gap:26px;margin-top:22px;flex-wrap:wrap;justify-content:center;align-items:center}
-        .faktorak-bank-card{background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border-radius:20px;padding:24px;width:330px;height:200px;position:relative;box-shadow:0 18px 44px rgba(3,105,161,.28);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
-        .faktorak-bank-card:before{content:"";position:absolute;top:-42px;right:-42px;width:160px;height:160px;border-radius:999px;background:rgba(255,255,255,.08)}
-        .faktorak-bank-top{display:flex;align-items:flex-start;justify-content:space-between;position:relative}
-        .faktorak-bank-name{font-size:14px;font-weight:900;color:rgba(255,255,255,.94)}
-        .faktorak-card-chip{width:40px;height:30px;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:7px;margin-top:12px}
-        .faktorak-card-number{font-family:'Courier New',monospace!important;font-size:20px;font-weight:900;letter-spacing:2.5px;text-align:center;direction:ltr;text-shadow:1px 1px 2px rgba(0,0,0,.2)}
-        .faktorak-card-bottom{display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;position:relative}
-        .faktorak-card-label{color:rgba(255,255,255,.62);font-size:10px;margin-bottom:3px}
-        .faktorak-card-holder{font-weight:900;font-size:13px}
-        .faktorak-donation-details{flex:1;display:grid;gap:12px;min-width:300px;max-width:430px}
-        .faktorak-donation-info{background:#f8fafc;border:2px solid #e2e8f0;border-radius:14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px}
-        .faktorak-donation-label{display:block;font-size:11px;font-weight:900;color:#64748b;margin-bottom:5px}
-        .faktorak-donation-value{font-family:'Courier New',monospace!important;font-size:13px;font-weight:900;color:#111827;direction:ltr}
-        .faktorak-copy-donation{border:0;border-radius:12px;background:#0ea5e9;color:#fff;padding:10px 15px;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 12px 26px rgba(14,165,233,.2);transition:transform .16s ease,background .16s ease}
-        .faktorak-copy-donation:hover{background:#0284c7;color:#fff;transform:translateY(-1px)}
-        @media(max-width:860px){.faktorak-support-card-inner{grid-template-columns:1fr}.faktorak-donation-container{align-items:stretch}.faktorak-bank-card,.faktorak-donation-details{max-width:none;width:100%}}
-        @media(max-width:560px){.faktorak-support-links{grid-template-columns:1fr}.faktorak-donation-info{display:block}.faktorak-copy-donation{margin-top:10px;width:100%}}
-        </style>
-        <?php
     }
 
     private static function print_support_tab() {
@@ -155,32 +76,6 @@ class Faktorak_Support_Modal {
                 <?php self::print_donation_block(); ?>
             </section>
         </div>
-
-        <script>
-        (function(){
-            document.querySelectorAll('[data-faktorak-copy]').forEach(function(button){
-                button.addEventListener('click', function(){
-                    const value = button.getAttribute('data-faktorak-copy') || '';
-                    const original = button.textContent;
-                    function done(){
-                        button.textContent = 'کپی شد';
-                        setTimeout(function(){ button.textContent = original; }, 1600);
-                    }
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(value).then(done);
-                    } else {
-                        const input = document.createElement('input');
-                        input.value = value;
-                        document.body.appendChild(input);
-                        input.select();
-                        document.execCommand('copy');
-                        document.body.removeChild(input);
-                        done();
-                    }
-                });
-            });
-        })();
-        </script>
         <?php
     }
 

@@ -144,4 +144,37 @@ jQuery(function ($) {
       });
     }
   });
+
+  // تأیید حذف فاکتور دستی
+  $(document).on('click', '.faktorak-delete-manual-invoice', function (e) {
+    if (!window.confirm('از حذف این فاکتور دستی مطمئن هستید؟')) {
+      e.preventDefault();
+    }
+  });
+
+  // دکمه «کپی شماره کارت» در تب پشتیبانی
+  $(document).on('click', '[data-faktorak-copy]', function () {
+    const button = this;
+    const value = button.getAttribute('data-faktorak-copy') || '';
+    const original = button.textContent;
+
+    function done() {
+      button.textContent = 'کپی شد';
+      setTimeout(function () {
+        button.textContent = original;
+      }, 1600);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(done);
+    } else {
+      const input = document.createElement('input');
+      input.value = value;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      done();
+    }
+  });
 });

@@ -1,0 +1,232 @@
+/* رسید حرارتی فاکتورک؛ عرض چاپ را کاربر در دیالوگ Print انتخاب می‌کند. */
+
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --fak-thermal-border: #222;
+}
+
+body {
+  margin: 0;
+  padding: 16px 0 90px;
+  background: #f6f7fa;
+  font-family: "Estedad", Tahoma, sans-serif;
+  color: #000;
+  direction: rtl;
+}
+
+.fak-thermal-receipt {
+  width: 72mm;
+  max-width: calc(100vw - 16px);
+  margin: 0 auto;
+  background: #fff;
+  padding: 4mm 3mm;
+  font-size: 11px;
+  line-height: 1.75;
+  border: 1px solid #e2e6ee; /* فقط برای پیش‌نمایش — در چاپ حذف می‌شود */
+}
+
+/* هدر */
+.fak-thermal-header {
+  text-align: center;
+  border-bottom: 1px dashed #000;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+.fak-thermal-shop {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.fak-thermal-meta {
+  font-size: 10.5px;
+}
+
+.fak-thermal-meta .sep {
+  margin: 0 3px;
+}
+
+.fak-thermal-seller {
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+/* خریدار */
+.fak-thermal-buyer {
+  border: 1px solid var(--fak-thermal-border);
+  padding: 5px 6px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+}
+
+/* جدول اقلام */
+.fak-thermal-items,
+.fak-thermal-summary {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border-spacing: 0;
+  border: 0;
+  margin-bottom: 6px;
+}
+
+.fak-thermal-items th,
+.fak-thermal-items td,
+.fak-thermal-summary th,
+.fak-thermal-summary td {
+  border: 1px solid var(--fak-thermal-border);
+  padding: 4px 3px;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.fak-thermal-items th {
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.fak-thermal-items .col-name {
+  width: 34%;
+  text-align: right;
+}
+
+.fak-thermal-items .col-qty {
+  width: 12%;
+}
+
+.fak-thermal-items .col-price,
+.fak-thermal-items .col-total {
+  width: 27%;
+}
+
+/* جمع‌ها */
+.fak-thermal-summary th {
+  text-align: right;
+  font-weight: 700;
+  width: 38%;
+}
+
+.fak-thermal-summary .final-row th,
+.fak-thermal-summary .final-row td {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.fak-thermal-summary .shipping-cell .method {
+  font-size: 9.5px;
+}
+
+/* حذف نمادهای پیچیده قیمت ووکامرس داخل رسید */
+.fak-thermal-receipt .woocommerce-Price-amount {
+  font-weight: inherit;
+}
+
+.fak-thermal-note,
+.fak-thermal-footer {
+  font-size: 10px;
+  margin-top: 4px;
+}
+
+.fak-thermal-footer {
+  text-align: center;
+  border-top: 1px dashed #000;
+  padding-top: 5px;
+  font-weight: 700;
+}
+
+/* نوار ابزار پایین (فقط نمایش) */
+.print-buttons {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  border-top: 1px solid #e2e6ee;
+  padding: 10px;
+}
+
+.print-buttons .button {
+  display: inline-block;
+  background: #153677;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 22px;
+  text-decoration: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.print-buttons .button:hover {
+  background: #0f2757;
+}
+
+.print-buttons .button.secondary {
+  background: #2a2a2a;
+}
+
+.print-buttons .button.secondary:hover {
+  background: #111111;
+}
+
+/* چاپ */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #fff;
+    padding: 0;
+  }
+
+  .fak-thermal-receipt {
+    width: 72mm;
+    max-width: 100%;
+    margin: 0 auto;
+    border: 0;
+    padding: 2mm 3mm;
+    font-size: 10px;
+    line-height: 1.55;
+  }
+
+  .fak-thermal-buyer {
+    border: 1px solid var(--fak-thermal-border);
+    padding: 4px 5px;
+    font-size: 9.5px;
+  }
+
+  .fak-thermal-items th,
+  .fak-thermal-items td,
+  .fak-thermal-summary th,
+  .fak-thermal-summary td {
+    border: 1px solid var(--fak-thermal-border);
+    padding: 3px 4px;
+    font-size: 9px;
+  }
+
+  .fak-thermal-items,
+  .fak-thermal-summary {
+    border: 0;
+  }
+
+  .fak-thermal-summary .final-row th,
+  .fak-thermal-summary .final-row td {
+    font-size: 10px;
+  }
+
+  .print-buttons {
+    display: none !important;
+  }
+}

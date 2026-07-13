@@ -1,0 +1,166 @@
+/* استایل صفحه چاپ گروهی (batch-print.php) */
+:root {
+  --faktorak-batch-bg: #f1f5f9;
+  --faktorak-batch-card: #ffffff;
+  --faktorak-batch-border: #d6e2f0;
+  --faktorak-batch-title: #0f172a;
+  --faktorak-batch-muted: #475569;
+  --faktorak-batch-primary: #153677;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Estedad", Tahoma, sans-serif;
+  background: var(--faktorak-batch-bg);
+  color: #0f172a;
+  line-height: 1.55;
+}
+
+.faktorak-batch-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 14px;
+}
+
+.faktorak-batch-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--faktorak-batch-border);
+  border-radius: 12px;
+  background: var(--faktorak-batch-card);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.faktorak-batch-toolbar h1 {
+  margin: 0;
+  font-size: 19px;
+  color: var(--faktorak-batch-title);
+}
+
+.faktorak-batch-meta {
+  color: var(--faktorak-batch-muted);
+  font-size: 13px;
+}
+
+.faktorak-batch-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.faktorak-batch-btn {
+  border: 1px solid #bdd2ef;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: var(--faktorak-batch-primary);
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.faktorak-batch-btn.primary {
+  border-color: #1e40af;
+  background: #153677;
+  color: #fff;
+  font-weight: 600;
+}
+
+.faktorak-batch-limited {
+  width: 100%;
+  border-top: 1px dashed var(--faktorak-batch-border);
+  padding-top: 8px;
+  color: #92400e;
+  font-size: 12px;
+}
+
+.faktorak-batch-item {
+  margin: 0 0 12px;
+  border: 1px solid var(--faktorak-batch-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--faktorak-batch-card);
+}
+
+.faktorak-batch-item-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5edf8;
+  color: var(--faktorak-batch-muted);
+  font-size: 12px;
+  background: #f8fbff;
+}
+
+.faktorak-batch-item-body {
+  background: #fff;
+}
+
+.print-buttons,
+.fak-actions {
+  display: none !important;
+}
+
+/* رسیدهای حرارتی: کارت‌ها هم‌عرض رسید نمایش داده شوند */
+body.faktorak-batch-thermal .faktorak-batch-item {
+  width: 76mm;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+@media (max-width: 820px) {
+  .faktorak-batch-toolbar {
+    position: static;
+  }
+  .faktorak-batch-toolbar-actions,
+  .faktorak-batch-btn {
+    width: 100%;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .faktorak-batch-wrap {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .faktorak-batch-toolbar {
+    display: none !important;
+  }
+
+  .faktorak-batch-item {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .faktorak-batch-item + .faktorak-batch-item {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .faktorak-batch-item-head {
+    display: none;
+  }
+
+  /* برچسب پستی داخل چاپ گروهی هم کل عرض کاغذ (A4/A5/...) را بگیرد و متعادل بماند */
+  .faktorak-batch-item .label-wrapper {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
+  }
+}

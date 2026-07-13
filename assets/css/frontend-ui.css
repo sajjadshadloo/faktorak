@@ -3,7 +3,7 @@
   display: inline-block;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #1f6fb2;
+  background: #153677;
   color: #fff !important;
   text-align: center;
   text-decoration: none;
@@ -11,7 +11,7 @@
 }
 
 .faktorak-scope a.faktorak-btn:hover {
-  background: #185b90;
+  background: #0f2757;
   color: #fff !important;
 }
 
@@ -106,9 +106,9 @@ body.woocommerce-order-pay .woocommerce #payment #place_order {
   float: none;
   width: 100%;
   min-height: 52px;
-  border: 1px solid #1d4ed8;
+  border: 1px solid #153677;
   border-radius: 12px;
-  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  background: #153677;
   color: #fff;
   font-size: 17px;
   font-weight: 700;
@@ -116,7 +116,7 @@ body.woocommerce-order-pay .woocommerce #payment #place_order {
 
 body.woocommerce-order-pay #payment #place_order:hover,
 body.woocommerce-order-pay #payment #place_order:focus {
-  background: linear-gradient(180deg, #4a8efb, #2f6ff2);
+  background: #0f2757;
   color: #fff;
 }
 
@@ -133,4 +133,12 @@ body.woocommerce-order-pay #payment #place_order:focus {
 }
 .woocommerce-info.faktorak-proforma-checkout-cta::after {
   display: none;
+}
+
+.woocommerce-info.faktorak-proforma-checkout-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
 }
