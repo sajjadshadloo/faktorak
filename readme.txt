@@ -8,46 +8,49 @@ Stable tag: 1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
+افزونه فاکتور، برچسب پستی و رسید حرارتی برای ووکامرس با پیش‌فاکتور، فاکتور دستی و خروجی CSV/Excel.
 Printable WooCommerce invoices, shipping labels and thermal receipts with proforma invoices, manual invoicing and CSV/Excel exports.
 
-== Description ==
+== توضیحات (Description) ==
+فاکتورک امکان چاپ فاکتور، برچسب پستی و رسید حرارتی ووکامرس را فراهم می‌کند و شامل پیش‌فاکتور اختیاری، ثبت موقعیت مکانی در نقشه هنگام تسویه‌حساب، فاکتور دستی، و خروجی CSV/Excel سفارشات و کاربران در پیشخوان وردپرس است.
+
 Faktorak adds printable WooCommerce invoices, shipping labels, thermal receipts, optional proforma invoices, optional checkout map location capture, a manual invoice workflow, and orders/users CSV & Excel export inside wp-admin.
 
-== Features ==
-* Print-friendly invoice and shipping label; final paper size is selected in the browser/printer print dialog.
-* Thermal receipt printing with single and bulk printing.
-* Two invoice templates (modern and classic).
-* Optional proforma invoices (custom order status + admin action to convert to payable order).
-* Optional checkout map to capture delivery location (saved in order meta).
-* Manual invoice builder in wp-admin (create official invoice or proforma from selected products).
-* Manual invoices list page (`لیست فاکتورها`) with search/filter/delete and quick customer/payment link copy.
-* AJAX product and customer search with customer autofill in manual invoice form.
-* Order list quick actions column (invoice + shipping label + thermal receipt) in both legacy and HPOS order screens.
-* Orders export to CSV/Excel plus bulk invoice PDF output.
-* Users export to CSV/Excel with role and registration date filters.
-* Shortcodes:
+== امکانات (Features) ==
+* چاپ فاکتور و برچسب پستی مناسب چاپگر؛ اندازه‌ی کاغذ نهایی در پنجره‌ی چاپ مرورگر/چاپگر انتخاب می‌شود.
+* چاپ رسید حرارتی (۸۰mm/۵۸mm) به‌صورت تکی و گروهی.
+* دو قالب فاکتور (مدرن و کلاسیک).
+* پیش‌فاکتور اختیاری (وضعیت سفارش سفارشی + تبدیل به سفارش قابل پرداخت توسط مدیر).
+* نقشه‌ی اختیاری در صفحه‌ی تسویه‌حساب برای ثبت موقعیت تحویل سفارش.
+* فرم ساخت فاکتور دستی در پیشخوان (فاکتور رسمی یا پیش‌فاکتور از محصولات انتخابی).
+* صفحه‌ی «لیست فاکتورها» با جستجو، فیلتر، حذف و کپی سریع لینک مشتری/پرداخت.
+* جستجوی AJAX محصول و مشتری با تکمیل خودکار اطلاعات مشتری در فرم فاکتور دستی.
+* ستون اقدامات سریع (فاکتور + برچسب پستی + رسید حرارتی) در لیست سفارشات، در هر دو حالت قدیمی و HPOS.
+* خروجی CSV/Excel سفارشات به‌همراه خروجی PDF گروهی فاکتور.
+* خروجی CSV/Excel کاربران با فیلتر نقش و تاریخ ثبت‌نام.
+* شورت‌کدها:
   * `[faktorak_invoice_button]`
   * `[faktorak_proforma_button]`
-* Local QR code rendering (no external QR service).
-* Capability and token based protection for invoice/shipping label links.
-* Payment button inside invoice view for unpaid manual invoices/proformas.
-* Automatic conversion of paid proforma document type to official invoice.
-* Optional seller signature image on invoice templates.
-* Unified admin UI and Estedad typography (libre/OFL Persian font) across all plugin pages.
+* رندر محلی کد QR (بدون سرویس خارجی).
+* محافظت لینک فاکتور/برچسب پستی بر اساس سطح دسترسی و توکن امنیتی.
+* دکمه‌ی پرداخت در نمای فاکتور برای فاکتورهای دستی/پیش‌فاکتورهای پرداخت‌نشده.
+* تبدیل خودکار نوع سند از پیش‌فاکتور به فاکتور رسمی پس از پرداخت.
+* امکان درج تصویر امضای فروشنده در قالب‌های فاکتور.
+* رابط کاربری یکپارچه و فونت استعداد (فونت فارسی آزاد/OFL) در تمام صفحات افزونه.
 
-== Installation ==
-1. Upload the plugin folder to `wp-content/plugins/`.
-2. Activate the plugin.
-3. Go to the Faktorak menu in wp-admin to configure invoice settings.
+== نصب (Installation) ==
+۱. پوشه‌ی افزونه را در مسیر `wp-content/plugins/` قرار دهید.
+۲. افزونه را فعال کنید.
+۳. برای تنظیم فاکتور به منوی «فاکتورک» در پیشخوان بروید.
 
-== Usage ==
-* Admin: Open an order and use the metabox to print the invoice, shipping label or thermal receipt.
-* Admin: Use `Faktorak > فاکتور دستی` to create manual invoices/proformas and manage them from `لیست فاکتورها`.
-* Admin: Use the bulk actions on the orders list to print invoices, labels or thermal receipts in one batch.
-* Customer: Use the shortcode button (or enable customer buttons in settings) to view/print invoices.
-* Proforma: Enable the proforma option to allow creating a proforma invoice from the cart.
-* Manual proforma payment: send the generated payment link to customer or use the payment button directly in invoice view.
-* Checkout map: Enable the map option to let customers select their delivery location on the checkout page.
+== نحوه‌ی استفاده (Usage) ==
+* مدیر: سفارش را باز کرده و از متاباکس برای چاپ فاکتور، برچسب پستی یا رسید حرارتی استفاده کنید.
+* مدیر: از مسیر «فاکتورک > فاکتور دستی» فاکتور/پیش‌فاکتور دستی بسازید و از «لیست فاکتورها» مدیریت کنید.
+* مدیر: از اقدامات گروهی در لیست سفارشات برای چاپ دسته‌ای فاکتور، برچسب یا رسید حرارتی استفاده کنید.
+* مشتری: از دکمه‌ی شورت‌کد (یا فعال‌سازی دکمه‌ی مشتری در تنظیمات) برای مشاهده/چاپ فاکتور استفاده کنید.
+* پیش‌فاکتور: گزینه‌ی پیش‌فاکتور را برای امکان ساخت پیش‌فاکتور از سبد خرید فعال کنید.
+* پرداخت پیش‌فاکتور دستی: لینک پرداخت تولیدشده را برای مشتری ارسال کنید یا از دکمه‌ی پرداخت داخل نمای فاکتور استفاده کنید.
+* نقشه‌ی تسویه‌حساب: گزینه‌ی نقشه را برای انتخاب موقعیت تحویل توسط مشتری در صفحه‌ی تسویه‌حساب فعال کنید.
 
 == External services ==
 This plugin includes an optional “Checkout Map” feature. When it is enabled, the customer’s browser connects to the following third‑party services in order to display the map and provide address search:
