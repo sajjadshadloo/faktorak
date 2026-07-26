@@ -36,6 +36,66 @@
   height: 400px;
 }
 
+@media (max-width: 600px) {
+  #fb-map.fb-map-canvas {
+    height: 280px;
+  }
+}
+
+.fb-map-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.fb-map-confirm[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fb-map-status {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fb-map-status.is-idle {
+  opacity: 0.75;
+}
+
+.fb-map-status.is-pending {
+  color: #8a6100;
+}
+
+.fb-map-status.is-confirmed {
+  color: #1a7f37;
+  font-weight: 700;
+}
+
+/* آدرس تقریبی — فقط نمایشی، فیلدهای فرم را تغییر نمی‌دهد. */
+.fb-map-address {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(26, 127, 55, 0.08);
+  border: 1px solid rgba(26, 127, 55, 0.25);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.fb-map-address[hidden] {
+  display: none;
+}
+
+.fb-map-notice {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff8e5;
+  border: 1px solid #f0c36d;
+  font-size: 14px;
+}
+
 /* WooCommerce order-pay page (manual payment links) */
 body.woocommerce-order-pay .woocommerce {
   max-width: 980px;

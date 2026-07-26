@@ -61,6 +61,18 @@ foreach ( $items as $item ) {
 $faktorak_thermal_money = static function ( $amount ) {
     return number_format_i18n( (float) $amount, 0 );
 };
+
+// نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
+$show_seller_contact  = faktorak_field_visible( 'thermal', 'seller_contact' );
+$show_buyer_address   = faktorak_field_visible( 'thermal', 'buyer_address' );
+$show_buyer_phone     = faktorak_field_visible( 'thermal', 'buyer_phone' );
+$show_item_unit_price = faktorak_field_visible( 'thermal', 'item_unit_price' );
+$show_discount_row    = faktorak_field_visible( 'thermal', 'discount' );
+$show_fees_rows       = faktorak_field_visible( 'thermal', 'fees' );
+$show_tax_row         = faktorak_field_visible( 'thermal', 'tax' );
+$show_shipping_row    = faktorak_field_visible( 'thermal', 'shipping' );
+$show_payment_method  = faktorak_field_visible( 'thermal', 'payment_method' );
+$show_notes           = faktorak_field_visible( 'thermal', 'notes' );
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -82,7 +94,7 @@ $faktorak_thermal_money = static function ( $amount ) {
         <span class="sep">-</span>
         <span>تاریخ: <?php echo esc_html( $order_date ); ?></span>
       </div>
-      <?php if ( $sender_address || $sender_phone ) : ?>
+      <?php if ( $show_seller_contact && ( $sender_address || $sender_phone ) ) : ?>
         <div class="fak-thermal-seller">
           <?php echo esc_html( $sender_address ); ?><?php echo ( $sender_address && $sender_phone ) ? ' | ' : ''; ?><?php echo esc_html( $sender_phone ); ?>
         </div>
@@ -91,10 +103,10 @@ $faktorak_thermal_money = static function ( $amount ) {
 
     <div class="fak-thermal-buyer">
       <div><strong>خریدار:</strong> <?php echo esc_html( $recipient_name ); ?></div>
-      <?php if ( $recipient_address ) : ?>
+      <?php if ( $show_buyer_address && $recipient_address ) : ?>
         <div><strong>نشانی:</strong> <?php echo esc_html( $recipient_address ); ?><?php if ( $recipient_postcode ) : ?> <strong>کد پستی:</strong> <?php echo esc_html( $recipient_postcode ); ?><?php endif; ?></div>
       <?php endif; ?>
-      <?php if ( $recipient_phone ) : ?>
+      <?php if ( $show_buyer_phone && $recipient_phone ) : ?>
         <div><strong>تلفن:</strong> <?php echo esc_html( $recipient_phone ); ?></div>
       <?php endif; ?>
     </div>
@@ -104,7 +116,7 @@ $faktorak_thermal_money = static function ( $amount ) {
         <tr>
           <th class="col-name">عنوان</th>
           <th class="col-qty">تعداد</th>
-          <th class="col-price">مبلغ واحد<br>(تومان)</th>
+          <?php if ( $show_item_unit_price ) : ?><th class="col-price">مبلغ واحد<br>(تومان)</th><?php endif; ?>
           <th class="col-total">مبلغ کل<br>(تومان)</th>
         </tr>
       </thead>
@@ -117,7 +129,7 @@ $faktorak_thermal_money = static function ( $amount ) {
           <tr>
             <td class="col-name"><?php echo function_exists( 'faktorak_get_order_item_name_html' ) ? wp_kses_post( faktorak_get_order_item_name_html( $item ) ) : esc_html( $item->get_name() ); ?></td>
             <td class="col-qty"><?php echo esc_html( $quantity ); ?></td>
-            <td class="col-price"><?php echo esc_html( $faktorak_thermal_money( $unit_price ) ); ?></td>
+            <?php if ( $show_item_unit_price ) : ?><td class="col-price"><?php echo esc_html( $faktorak_thermal_money( $unit_price ) ); ?></td><?php endif; ?>
             <td class="col-total"><?php echo esc_html( $faktorak_thermal_money( $line_total ) ); ?></td>
           </tr>
         <?php endforeach; ?>
@@ -131,24 +143,27 @@ $faktorak_thermal_money = static function ( $amount ) {
           <td class="qty-cell"><?php echo esc_html( $items_count ); ?></td>
           <td><?php echo esc_html( $faktorak_thermal_money( $order->get_subtotal() ) ); ?></td>
         </tr>
-        <?php if ( floatval( $order->get_total_discount() ) > 0 ) : ?>
+        <?php if ( $show_discount_row && floatval( $order->get_total_discount() ) > 0 ) : ?>
           <tr>
             <th>تخفیف:</th>
             <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $order->get_total_discount() ) ); ?></td>
           </tr>
         <?php endif; ?>
-        <?php foreach ( $order->get_fees() as $fee_item ) : ?>
-          <tr>
-            <th><?php echo esc_html( $fee_item->get_name() ); ?>:</th>
-            <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $fee_item->get_total() ) ); ?></td>
-          </tr>
-        <?php endforeach; ?>
-        <?php if ( floatval( $order->get_total_tax() ) > 0 ) : ?>
+        <?php if ( $show_fees_rows ) : ?>
+          <?php foreach ( $order->get_fees() as $fee_item ) : ?>
+            <tr>
+              <th><?php echo esc_html( $fee_item->get_name() ); ?>:</th>
+              <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $fee_item->get_total() ) ); ?></td>
+            </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ( $show_tax_row && floatval( $order->get_total_tax() ) > 0 ) : ?>
           <tr>
             <th>مالیات:</th>
             <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $order->get_total_tax() ) ); ?></td>
           </tr>
         <?php endif; ?>
+        <?php if ( $show_shipping_row ) : ?>
         <tr>
           <th>حمل و نقل:</th>
           <td colspan="2" class="shipping-cell">
@@ -164,11 +179,12 @@ $faktorak_thermal_money = static function ( $amount ) {
             ?>
           </td>
         </tr>
+        <?php endif; ?>
         <tr class="final-row">
           <th>قیمت نهایی:</th>
           <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $order->get_total() ) ); ?></td>
         </tr>
-        <?php if ( $payment_method ) : ?>
+        <?php if ( $show_payment_method && $payment_method ) : ?>
           <tr class="payment-row">
             <th>روش پرداخت:</th>
             <td colspan="2"><?php echo esc_html( $payment_method ); ?></td>
@@ -177,11 +193,11 @@ $faktorak_thermal_money = static function ( $amount ) {
       </tbody>
     </table>
 
-    <?php if ( $customer_note ) : ?>
+    <?php if ( $show_notes && $customer_note ) : ?>
       <div class="fak-thermal-note"><strong>یادداشت مشتری:</strong> <?php echo wp_kses_post( nl2br( esc_html( $customer_note ) ) ); ?></div>
     <?php endif; ?>
 
-    <?php if ( $admin_note ) : ?>
+    <?php if ( $show_notes && $admin_note ) : ?>
       <div class="fak-thermal-footer"><?php echo wp_kses_post( nl2br( esc_html( $admin_note ) ) ); ?></div>
     <?php endif; ?>
 

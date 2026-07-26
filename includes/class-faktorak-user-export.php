@@ -6,11 +6,50 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Faktorak_User_Export {
 
-    const NONCE_ACTION = 'faktorak_user_export_action';
-    const PAGE_SLUG    = 'shipping-invoice-settings';
+    const NONCE_ACTION       = 'faktorak_user_export_action';
+    const FIELD_PREFS_NONCE  = 'faktorak_user_export_field_prefs';
+    const FIELD_PREFS_OPTION = 'faktorak_user_export_field_prefs';
+    const PAGE_SLUG          = 'shipping-invoice-settings';
 
     public static function init() {
         add_action( 'admin_post_faktorak_export_users', array( __CLASS__, 'handle_export' ) );
+        add_action( 'wp_ajax_faktorak_save_user_export_fields', array( __CLASS__, 'ajax_save_field_prefs' ) );
+    }
+
+    /**
+     * ترجیحات ذخیره‌شدهٔ کاربر فعلی برای ستون‌های خروجی کاربران.
+     *
+     * @return array{mode:string,fields:string[]}
+     */
+    private static function get_saved_field_prefs() {
+        $saved = get_option( self::FIELD_PREFS_OPTION, array() );
+        $mode  = ( is_array( $saved ) && isset( $saved['mode'] ) && 'custom' === $saved['mode'] ) ? 'custom' : 'all';
+        $allowed = self::get_default_fields();
+        $fields  = ( is_array( $saved ) && isset( $saved['fields'] ) ) ? array_values( array_intersect( $allowed, (array) $saved['fields'] ) ) : array();
+        return array(
+            'mode'   => $mode,
+            'fields' => $fields,
+        );
+    }
+
+    /**
+     * ذخیرهٔ خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
+     */
+    public static function ajax_save_field_prefs() {
+        if ( ! current_user_can( 'list_users' ) ) {
+            wp_send_json_error( array( 'message' => 'دسترسی غیرمجاز.' ), 403 );
+        }
+        check_ajax_referer( self::FIELD_PREFS_NONCE, 'nonce' );
+
+        $mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'all';
+        $mode = ( 'custom' === $mode ) ? 'custom' : 'all';
+
+        $allowed = self::get_default_fields();
+        $fields  = isset( $_POST['fields'] ) ? (array) $_POST['fields'] : array();
+        $fields  = array_values( array_intersect( $allowed, array_map( 'sanitize_key', wp_unslash( $fields ) ) ) );
+
+        update_option( self::FIELD_PREFS_OPTION, array( 'mode' => $mode, 'fields' => $fields ) );
+        wp_send_json_success();
     }
 
     public static function render_admin_panel() {
@@ -28,6 +67,7 @@ class Faktorak_User_Export {
         $users   = self::query_users( array(), $limit, $role, $reg_from, $reg_to );
         $roles   = function_exists( 'get_editable_roles' ) ? get_editable_roles() : array();
         $columns = self::columns();
+        $saved_prefs = self::get_saved_field_prefs();
         ?>
         <div class="fak-export-page fak-user-export-page" dir="rtl">
             <div class="fak-export-head">
@@ -77,21 +117,27 @@ class Faktorak_User_Export {
                 <input type="hidden" name="reg_from" value="<?php echo esc_attr( $reg_from ); ?>">
                 <input type="hidden" name="reg_to" value="<?php echo esc_attr( $reg_to ); ?>">
 
-                <div class="fak-fields-card">
+                <div class="fak-fields-card fak-field-prefs-autosave"
+                     id="faktorak-user-field-prefs"
+                     data-ajax-action="faktorak_save_user_export_fields"
+                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>">
                     <div class="fak-fields-head">
                         <div>
                             <strong>موارد داخل خروجی</strong>
-                            <span>روی «همه موارد» همه ستون‌ها خروجی گرفته می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده.</span>
+                            <span>روی «همه موارد» همه ستون‌ها خروجی گرفته می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده. انتخاب شما خودکار ذخیره می‌شود.</span>
                         </div>
                         <div class="fak-choice-group" role="radiogroup" aria-label="نوع ستون‌های خروجی کاربران">
-                            <label><input type="radio" name="export_field_mode" value="all" checked> همه موارد</label>
-                            <label><input type="radio" name="export_field_mode" value="custom"> انتخابی</label>
+                            <label><input type="radio" name="export_field_mode" value="all" <?php checked( $saved_prefs['mode'], 'all' ); ?>> همه موارد</label>
+                            <label><input type="radio" name="export_field_mode" value="custom" <?php checked( $saved_prefs['mode'], 'custom' ); ?>> انتخابی</label>
                         </div>
+                        <span class="fak-field-prefs-status" aria-live="polite"></span>
                     </div>
-                    <div class="fak-field-grid" id="faktorak-user-field-grid" aria-disabled="true">
-                        <?php foreach ( $columns as $key => $label ) : ?>
+                    <div class="fak-field-grid" id="faktorak-user-field-grid" aria-disabled="<?php echo ( 'custom' === $saved_prefs['mode'] ) ? 'false' : 'true'; ?>">
+                        <?php foreach ( $columns as $key => $label ) :
+                            $is_checked = empty( $saved_prefs['fields'] ) ? true : in_array( $key, $saved_prefs['fields'], true );
+                            ?>
                             <label class="fak-field-chip">
-                                <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" checked>
+                                <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( 'custom' !== $saved_prefs['mode'] ); ?>>
                                 <span><?php echo esc_html( $label ); ?></span>
                             </label>
                         <?php endforeach; ?>
@@ -109,7 +155,7 @@ class Faktorak_User_Export {
                     </div>
                 </div>
 
-                <div class="fak-table-wrap">
+                <div class="fak-table-wrap fak-scrollable-preview">
                     <table class="widefat fixed striped fak-export-table">
                         <thead>
                             <tr>

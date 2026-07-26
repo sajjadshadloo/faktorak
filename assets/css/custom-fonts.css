@@ -20,8 +20,12 @@ body.shipping-invoice-settings_page_faktorak-manual-invoices-list #wpbody-conten
 }
 
 /* --- Styles for Leaflet Map on Checkout Page --- */
-.leaflet-bottom.leaflet-right {
-    display: none;
+/* حق نسبت‌دهی OpenStreetMap طبق لایسنس ODbL باید دیده شود؛
+   فقط کوچک و کم‌رنگ می‌شود، مخفی نه. */
+.leaflet-bottom.leaflet-right .leaflet-control-attribution {
+    font-size: 10px;
+    padding: 0 4px;
+    background: rgba(255, 255, 255, 0.75);
 }
 #fb-map {
     border-radius: 18px;

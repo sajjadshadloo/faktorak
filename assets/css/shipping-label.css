@@ -64,6 +64,28 @@ html, body {
 }
 .order-info span { margin: 0 10px; }
 
+.package-note-row td {
+    padding: 10px !important;
+    background: #fff8e6;
+}
+.package-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 2px solid #ef5142;
+    border-radius: 8px;
+    background: #fff;
+    color: #8a251c;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.9;
+}
+.package-note-title {
+    flex: 0 0 auto;
+    color: #ef5142;
+}
+
 .print-buttons { text-align: center; margin-top: 20px; }
 .button {
     background: #153677; color: #FFF; text-align: center;

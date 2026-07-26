@@ -37,6 +37,79 @@ jQuery(function ($) {
   bindMediaUploader('#upload_logo_button', '#logo_url', 'انتخاب لوگو');
   bindMediaUploader('#upload_signature_button', '#signature_url', 'انتخاب امضا');
 
+  /* تنظیمات نحوه نمایش نقشه فقط وقتی خود قابلیت نقشه فعال است دیده شود. */
+  (function initCheckoutMapDisplayMode() {
+    const $toggle = $('#fak_enable_checkout_map');
+    const $displayMode = $('#fak-checkout-map-display-mode');
+    if (!$toggle.length || !$displayMode.length) return;
+
+    function syncVisibility() {
+      const isEnabled = $toggle.is(':checked');
+      $displayMode.prop('hidden', !isEnabled).attr('aria-hidden', isEnabled ? 'false' : 'true');
+    }
+
+    $toggle.on('change', syncVisibility);
+    syncVisibility();
+  })();
+
+  /* انتخاب یا ورود تصویر امضا، نمایش آن را خودکار فعال می‌کند. */
+  $('#signature_url').on('change', function () {
+    const hasSignature = $.trim($(this).val()) !== '';
+    $('#fak_enable_signature').prop('checked', hasSignature);
+    if (hasSignature) {
+      $('#faktorak-print-fields .fak-print-fields-panel[data-tpl="classic"] input[value="signature"], #faktorak-print-fields .fak-print-fields-panel[data-tpl="modern"] input[value="signature"]').prop('checked', true);
+    }
+  });
+
+  /* نمایش انتخابی فیلدهای چاپ (فاکتور/برچسب/رسید حرارتی) */
+  (function initPrintFields() {
+    const wrap = document.getElementById('faktorak-print-fields');
+    if (!wrap) return;
+
+    const modeRadios = wrap.querySelectorAll('input[name$="[print_field_mode]"]');
+    const panels = wrap.querySelectorAll('.fak-print-fields-panel');
+    const tabs = wrap.querySelectorAll('.fak-print-fields-tab');
+    const fieldActionButtons = wrap.querySelectorAll('[data-fields-action]');
+
+    function syncFieldMode() {
+      const selectedRadio = wrap.querySelector('input[name$="[print_field_mode]"]:checked');
+      const isSelected = selectedRadio ? selectedRadio.value === 'selected' : false;
+      panels.forEach(function (panel) {
+        panel.setAttribute('aria-disabled', isSelected ? 'false' : 'true');
+        panel.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.disabled = !isSelected;
+        });
+        panel.querySelectorAll('[data-fields-action]').forEach(function (button) {
+          button.disabled = !isSelected;
+        });
+      });
+    }
+    modeRadios.forEach(function (r) { r.addEventListener('change', syncFieldMode); });
+    syncFieldMode();
+
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        const tplKey = tab.getAttribute('data-tpl');
+        tabs.forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+        panels.forEach(function (panel) {
+          panel.classList.toggle('is-active', panel.getAttribute('data-tpl') === tplKey);
+        });
+      });
+    });
+
+    fieldActionButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        const panel = button.closest('.fak-print-fields-panel');
+        if (!panel || button.disabled) return;
+
+        const shouldCheck = button.getAttribute('data-fields-action') === 'all';
+        panel.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.checked = shouldCheck;
+        });
+      });
+    });
+  })();
+
   function toggleManualListMobileLayout() {
     const hasListTable = $('.faktorak-manual-wrap .faktorak-list-table').length > 0;
     if (!hasListTable) return;

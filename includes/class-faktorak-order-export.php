@@ -3,12 +3,51 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 class Faktorak_Order_Export {
 
-    const NONCE_ACTION = 'faktorak_order_export_action';
-    const PAGE_SLUG    = 'shipping-invoice-settings';
+    const NONCE_ACTION       = 'faktorak_order_export_action';
+    const FIELD_PREFS_NONCE  = 'faktorak_order_export_field_prefs';
+    const FIELD_PREFS_OPTION = 'faktorak_order_export_field_prefs';
+    const PAGE_SLUG          = 'shipping-invoice-settings';
 
     public static function init() {
         add_action( 'admin_post_faktorak_export_orders', array( __CLASS__, 'handle_export' ) );
         add_action( 'admin_post_faktorak_bulk_invoice_pdf', array( __CLASS__, 'handle_bulk_invoice_pdf' ) );
+        add_action( 'wp_ajax_faktorak_save_order_export_fields', array( __CLASS__, 'ajax_save_field_prefs' ) );
+    }
+
+    /**
+     * ترجیحات ذخیره‌شدهٔ کاربر فعلی برای ستون‌های خروجی سفارشات.
+     *
+     * @return array{mode:string,fields:string[]}
+     */
+    private static function get_saved_field_prefs() {
+        $saved = get_option( self::FIELD_PREFS_OPTION, array() );
+        $mode  = ( is_array( $saved ) && isset( $saved['mode'] ) && 'custom' === $saved['mode'] ) ? 'custom' : 'all';
+        $allowed = self::get_default_fields();
+        $fields  = ( is_array( $saved ) && isset( $saved['fields'] ) ) ? array_values( array_intersect( $allowed, (array) $saved['fields'] ) ) : array();
+        return array(
+            'mode'   => $mode,
+            'fields' => $fields,
+        );
+    }
+
+    /**
+     * ذخیرهٔ خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
+     */
+    public static function ajax_save_field_prefs() {
+        if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array( 'message' => 'دسترسی غیرمجاز.' ), 403 );
+        }
+        check_ajax_referer( self::FIELD_PREFS_NONCE, 'nonce' );
+
+        $mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : 'all';
+        $mode = ( 'custom' === $mode ) ? 'custom' : 'all';
+
+        $allowed = self::get_default_fields();
+        $fields  = isset( $_POST['fields'] ) ? (array) $_POST['fields'] : array();
+        $fields  = array_values( array_intersect( $allowed, array_map( 'sanitize_key', wp_unslash( $fields ) ) ) );
+
+        update_option( self::FIELD_PREFS_OPTION, array( 'mode' => $mode, 'fields' => $fields ) );
+        wp_send_json_success();
     }
 
     public static function render_admin_page() {
@@ -25,6 +64,7 @@ class Faktorak_Order_Export {
         $orders = self::get_orders_for_preview( $limit, $status, $date_from, $date_to );
         $statuses = wc_get_order_statuses();
         $columns = self::columns();
+        $saved_prefs = self::get_saved_field_prefs();
         ?>
         <div class="fak-export-page" dir="rtl">
             <div class="fak-export-head">
@@ -75,21 +115,27 @@ class Faktorak_Order_Export {
                 <input type="hidden" name="date_from" value="<?php echo esc_attr( $date_from ); ?>">
                 <input type="hidden" name="date_to" value="<?php echo esc_attr( $date_to ); ?>">
 
-                <div class="fak-fields-card">
+                <div class="fak-fields-card fak-field-prefs-autosave"
+                     id="faktorak-order-field-prefs"
+                     data-ajax-action="faktorak_save_order_export_fields"
+                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>">
                     <div class="fak-fields-head">
                         <div>
                             <strong>موارد داخل خروجی</strong>
-                            <span>روی «همه موارد» همه ستون‌ها/اطلاعات ثبت می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده خروجی گرفته می‌شوند.</span>
+                            <span>روی «همه موارد» همه ستون‌ها/اطلاعات ثبت می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده خروجی گرفته می‌شوند. انتخاب شما خودکار ذخیره می‌شود.</span>
                         </div>
                         <div class="fak-choice-group" role="radiogroup" aria-label="نوع ستون‌های خروجی">
-                            <label><input type="radio" name="export_field_mode" value="all" checked> همه موارد</label>
-                            <label><input type="radio" name="export_field_mode" value="custom"> انتخابی</label>
+                            <label><input type="radio" name="export_field_mode" value="all" <?php checked( $saved_prefs['mode'], 'all' ); ?>> همه موارد</label>
+                            <label><input type="radio" name="export_field_mode" value="custom" <?php checked( $saved_prefs['mode'], 'custom' ); ?>> انتخابی</label>
                         </div>
+                        <span class="fak-field-prefs-status" aria-live="polite"></span>
                     </div>
-                    <div class="fak-field-grid" id="faktorak-field-grid" aria-disabled="true">
-                        <?php foreach ( $columns as $key => $label ) : ?>
+                    <div class="fak-field-grid" id="faktorak-field-grid" aria-disabled="<?php echo ( 'custom' === $saved_prefs['mode'] ) ? 'false' : 'true'; ?>">
+                        <?php foreach ( $columns as $key => $label ) :
+                            $is_checked = empty( $saved_prefs['fields'] ) ? true : in_array( $key, $saved_prefs['fields'], true );
+                            ?>
                             <label class="fak-field-chip">
-                                <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" checked>
+                                <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( 'custom' !== $saved_prefs['mode'] ); ?>>
                                 <span><?php echo esc_html( $label ); ?></span>
                             </label>
                         <?php endforeach; ?>
@@ -108,7 +154,7 @@ class Faktorak_Order_Export {
                     </div>
                 </div>
 
-                <div class="fak-table-wrap">
+                <div class="fak-table-wrap fak-scrollable-preview">
                     <table class="widefat fixed striped fak-export-table">
                         <thead>
                             <tr>

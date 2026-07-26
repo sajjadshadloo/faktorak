@@ -62,10 +62,24 @@ if ( ! $order->is_paid() ) {
 }
 
 // ستون مالیات؟
-$show_tax_column = floatval($order->get_total_tax()) > 0;
+$show_tax_column = floatval($order->get_total_tax()) > 0 && faktorak_field_visible( 'classic', 'tax' );
 
 // اقلام
 $items = $order->get_items();
+
+// نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
+$show_product_id      = faktorak_field_visible( 'classic', 'product_id' );
+$show_product_name    = faktorak_field_visible( 'classic', 'product_name' );
+$show_price_col       = faktorak_field_visible( 'classic', 'price' );
+$show_quantity_col    = faktorak_field_visible( 'classic', 'quantity' );
+$show_total_amount_col = faktorak_field_visible( 'classic', 'total_amount' );
+$show_recipient_postcode = faktorak_field_visible( 'classic', 'recipient_postcode' );
+$show_recipient_phone    = faktorak_field_visible( 'classic', 'recipient_phone' );
+$show_discount_row     = faktorak_field_visible( 'classic', 'discount' );
+$show_fees_rows        = faktorak_field_visible( 'classic', 'fees' );
+$show_shipping_row     = faktorak_field_visible( 'classic', 'shipping' );
+$show_notes            = faktorak_field_visible( 'classic', 'notes' );
+$show_signature        = faktorak_field_visible( 'classic', 'signature' );
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -120,10 +134,10 @@ $items = $order->get_items();
     <div class="customer-info">
       <div class="component"><span class="title">گیرنده:</span> <span class="content"><?php echo esc_html($recipient_address); ?></span></div>
       <div class="component"><span class="title">نام کامل:</span> <span class="content"><?php echo esc_html($recipient_name); ?></span></div>
-      <?php if ( $recipient_postcode ) : ?>
+      <?php if ( $show_recipient_postcode && $recipient_postcode ) : ?>
         <div class="component"><span class="title">کدپستی:</span> <span class="content"><?php echo esc_html($recipient_postcode); ?></span></div>
       <?php endif; ?>
-      <?php if ( $recipient_phone ) : ?>
+      <?php if ( $show_recipient_phone && $recipient_phone ) : ?>
         <div class="component"><span class="title">تلفن:</span> <span class="content"><?php echo esc_html($recipient_phone); ?></span></div>
       <?php endif; ?>
       <div class="component"><span class="title">تاریخ سفارش:</span> <span class="content"><?php echo esc_html($order_date); ?></span></div>
@@ -135,14 +149,24 @@ $items = $order->get_items();
       <thead>
         <tr>
           <th class="row">ردیف</th>
-          <th class="id">شناسه</th>
-          <th class="product">محصول</th>
-          <th class="price">قیمت</th>
+          <?php if ( $show_product_id ): ?>
+            <th class="id">شناسه</th>
+          <?php endif; ?>
+          <?php if ( $show_product_name ): ?>
+            <th class="product">محصول</th>
+          <?php endif; ?>
+          <?php if ( $show_price_col ): ?>
+            <th class="price">قیمت</th>
+          <?php endif; ?>
           <?php if ( $show_tax_column ): ?>
             <th class="tax-amount">مالیات</th>
           <?php endif; ?>
-          <th class="quantity">تعداد</th>
-          <th class="total-amount">مبلغ کل</th>
+          <?php if ( $show_quantity_col ): ?>
+            <th class="quantity">تعداد</th>
+          <?php endif; ?>
+          <?php if ( $show_total_amount_col ): ?>
+            <th class="total-amount">مبلغ کل</th>
+          <?php endif; ?>
         </tr>
       </thead>
       <tbody>
@@ -164,14 +188,24 @@ $items = $order->get_items();
           ?>
           <tr class="<?php echo esc_attr( ($i % 2 === 0) ? 'even' : 'odd' ); ?>">
             <td data-label="ردیف"><?php echo esc_html($i); ?></td>
-            <td data-label="شناسه"><?php echo esc_html($product_id); ?></td>
-            <td data-label="محصول"><?php echo wp_kses_post( $product_name ); ?></td>
-            <td data-label="قیمت"><?php echo wp_kses_post( $price ); ?></td>
+            <?php if ( $show_product_id ): ?>
+              <td data-label="شناسه"><?php echo esc_html($product_id); ?></td>
+            <?php endif; ?>
+            <?php if ( $show_product_name ): ?>
+              <td data-label="محصول"><?php echo wp_kses_post( $product_name ); ?></td>
+            <?php endif; ?>
+            <?php if ( $show_price_col ): ?>
+              <td data-label="قیمت"><?php echo wp_kses_post( $price ); ?></td>
+            <?php endif; ?>
             <?php if ( $show_tax_column ): ?>
               <td data-label="مالیات"><?php echo wp_kses_post( $tax ); ?></td>
             <?php endif; ?>
-            <td data-label="تعداد"><?php echo esc_html($quantity); ?></td>
-            <td data-label="مبلغ کل"><?php echo wp_kses_post( $total ); ?></td>
+            <?php if ( $show_quantity_col ): ?>
+              <td data-label="تعداد"><?php echo esc_html($quantity); ?></td>
+            <?php endif; ?>
+            <?php if ( $show_total_amount_col ): ?>
+              <td data-label="مبلغ کل"><?php echo wp_kses_post( $total ); ?></td>
+            <?php endif; ?>
           </tr>
           <?php
           $i++;
@@ -191,24 +225,27 @@ $items = $order->get_items();
           <th class="total">مبلغ کل</th>
           <td class="total"><?php echo wp_kses_post( wc_price( $order->get_subtotal() ) ); ?></td>
         </tr>
-        <?php if ( floatval( $order->get_discount_total() ) > 0 ): ?>
+        <?php if ( $show_discount_row && floatval( $order->get_discount_total() ) > 0 ): ?>
           <tr>
             <th class="discount">تخفیف</th>
             <td class="discount"><?php echo wp_kses_post( wc_price( $order->get_discount_total() ) ); ?></td>
           </tr>
         <?php endif; ?>
-        <?php foreach ( $order->get_fees() as $fee_item ): ?>
-          <tr>
-            <th class="fee"><?php echo esc_html( $fee_item->get_name() ); ?></th>
-            <td class="fee"><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total() ) ); ?></td>
-          </tr>
-        <?php endforeach; ?>
+        <?php if ( $show_fees_rows ) : ?>
+          <?php foreach ( $order->get_fees() as $fee_item ): ?>
+            <tr>
+              <th class="fee"><?php echo esc_html( $fee_item->get_name() ); ?></th>
+              <td class="fee"><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total() ) ); ?></td>
+            </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
         <?php if ( $show_tax_column ): ?>
           <tr>
             <th class="tax">مالیات</th>
             <td class="tax"><?php echo wp_kses_post( wc_price( $order->get_total_tax() ) ); ?></td>
           </tr>
         <?php endif; ?>
+        <?php if ( $show_shipping_row ) : ?>
         <tr>
           <th class="shipping">هزینه ارسال</th>
           <td class="shipping">
@@ -223,6 +260,7 @@ $items = $order->get_items();
             ?>
           </td>
         </tr>
+        <?php endif; ?>
         <tr>
           <th class="final">مبلغ نهایی</th>
           <td class="final"><?php echo wp_kses_post( wc_price( $order->get_total() ) ); ?></td>
@@ -230,7 +268,7 @@ $items = $order->get_items();
       </tbody>
     </table>
 
-    <?php if ( $admin_note || $customer_note ) : ?>
+    <?php if ( $show_notes && ( $admin_note || $customer_note ) ) : ?>
       <div class="faktorak-invoice-notes">
         <?php if ( $admin_note ) : ?>
           <p><strong>یادداشت فروشنده:</strong> <?php echo wp_kses_post( nl2br( esc_html( $admin_note ) ) ); ?></p>
@@ -241,7 +279,7 @@ $items = $order->get_items();
       </div>
     <?php endif; ?>
 
-    <?php if ( $enable_signature === 'yes' && ! empty( $signature_url ) ) : ?>
+    <?php if ( $show_signature && $enable_signature === 'yes' && ! empty( $signature_url ) ) : ?>
       <div class="signature-container">
         <span class="signature-label">امضا:</span>
         <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url( $signature_url ); ?>" alt="امضا" loading="eager" decoding="sync" data-no-lazy="1">

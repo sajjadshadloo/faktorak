@@ -18,6 +18,7 @@ function faktorak_initialize() {
     if ( class_exists( 'Faktorak_User_Export' ) ) { Faktorak_User_Export::init(); }
     add_action('admin_init', 'faktorak_shipping_invoice_register_settings');
     add_action('add_meta_boxes', 'faktorak_shipping_invoice_add_order_metabox');
+    add_action( 'woocommerce_process_shop_order_meta', 'faktorak_save_shipping_label_note', 20, 2 );
     add_action('admin_enqueue_scripts', 'faktorak_enqueue_admin_styles');
     add_action( 'admin_post_faktorak_create_manual_invoice', 'faktorak_handle_create_manual_invoice' );
     add_action( 'admin_post_faktorak_delete_manual_invoice', 'faktorak_handle_delete_manual_invoice' );
@@ -46,6 +47,7 @@ function faktorak_initialize() {
     // شورت‌کدها
     add_shortcode( 'faktorak_invoice_button', 'faktorak_invoice_button_shortcode' );
     add_shortcode( 'faktorak_proforma_button', 'faktorak_proforma_invoice_button_shortcode' );
+    add_shortcode( 'faktorak_checkout_map', 'faktorak_checkout_map_shortcode' );
 
     // پیش‌فاکتور
     add_action('init', 'faktorak_register_proforma_invoice_order_status');
@@ -64,7 +66,9 @@ function faktorak_initialize() {
     }
     if ( $settings->get_setting('enable_checkout_map') === 'yes' ) {
         add_action('wp_enqueue_scripts', 'faktorak_enqueue_map_assets');
-        add_action('woocommerce_after_order_notes', 'faktorak_display_checkout_map');
+        if ( $settings->get_setting( 'checkout_map_display_mode' ) !== 'shortcode' ) {
+            add_action('woocommerce_after_order_notes', 'faktorak_display_checkout_map');
+        }
         add_action('woocommerce_checkout_create_order', 'faktorak_save_map_location', 20, 2);
         add_action('woocommerce_admin_order_data_after_billing_address', 'faktorak_display_location_in_admin');
     }
@@ -143,18 +147,113 @@ function faktorak_get_order_item_name_html( $item ) {
     );
 }
 
+/**
+ * فهرست فیلدهای قابل‌انتخاب هر قالب چاپی برای بخش «نمایش انتخابی فیلدها» در تنظیمات.
+ *
+ * @param string $template یکی از: classic, modern, thermal, label
+ * @return array<string,string> کلید فیلد => برچسب فارسی
+ */
+function faktorak_get_print_template_fields( $template ) {
+    $fields = array(
+        'classic' => array(
+            'product_id'    => 'شناسه محصول',
+            'product_name'  => 'نام محصول',
+            'price'         => 'قیمت واحد',
+            'tax'           => 'مالیات',
+            'quantity'      => 'تعداد',
+            'total_amount'  => 'مبلغ کل ردیف',
+            'recipient_postcode' => 'کدپستی گیرنده',
+            'recipient_phone'    => 'تلفن گیرنده',
+            'discount'      => 'تخفیف',
+            'fees'          => 'هزینه‌های اضافه',
+            'shipping'      => 'هزینه ارسال',
+            'notes'         => 'یادداشت فروشنده/مشتری',
+            'signature'     => 'امضا/مهر',
+        ),
+        'modern' => array(
+            'buyer_info'     => 'اطلاعات خریدار (نام/موبایل/ایمیل)',
+            'shipping_address' => 'آدرس ارسال',
+            'payment_method' => 'روش پرداخت',
+            'shipping_method' => 'روش ارسال',
+            'item_unit_price' => 'قیمت واحد کالا',
+            'item_discount'  => 'تخفیف ردیف کالا',
+            'item_tax'       => 'مالیات ردیف کالا',
+            'totals_subtotal' => 'جمع جزء',
+            'totals_discount' => 'تخفیف کل',
+            'totals_fees'     => 'هزینه‌های اضافه',
+            'totals_tax'      => 'مالیات کل',
+            'totals_shipping' => 'هزینه ارسال',
+            'notes'          => 'یادداشت فروشنده/مشتری',
+            'signature'      => 'امضا/مهر',
+            'qr_footer'      => 'QR پیگیری سفارش',
+        ),
+        'thermal' => array(
+            'seller_contact' => 'آدرس/تلفن فروشنده',
+            'buyer_address'  => 'نشانی خریدار',
+            'buyer_phone'    => 'تلفن خریدار',
+            'item_unit_price' => 'مبلغ واحد کالا',
+            'discount'       => 'تخفیف',
+            'fees'           => 'هزینه‌های اضافه',
+            'tax'            => 'مالیات',
+            'shipping'       => 'حمل و نقل',
+            'payment_method' => 'روش پرداخت',
+            'notes'          => 'یادداشت فروشنده/مشتری',
+        ),
+        'label' => array(
+            'logo'               => 'لوگوی فروشگاه',
+            'recipient_state'    => 'استان گیرنده',
+            'recipient_city'     => 'شهر گیرنده',
+            'recipient_postcode' => 'کدپستی گیرنده',
+            'recipient_phone'    => 'تلفن گیرنده',
+            'sender_address'     => 'آدرس فرستنده',
+            'sender_postcode'    => 'کدپستی فرستنده',
+            'sender_phone'       => 'تلفن فرستنده',
+            'location_qr'        => 'QR لوکیشن گیرنده',
+            'package_note'       => 'توضیحات بسته/مرسوله',
+        ),
+    );
+
+    return isset( $fields[ $template ] ) ? $fields[ $template ] : array();
+}
+
+/**
+ * بررسی می‌کند فیلد مشخصی در قالب چاپی باید نمایش داده شود یا نه.
+ * در حالت «همه موارد» همه فیلدها نمایش داده می‌شوند. در حالت «انتخابی»،
+ * فقط فیلدهای تیک‌خورده نمایش داده می‌شوند؛ آرایه خالی یعنی هیچ مورد اختیاری.
+ *
+ * @param string $template classic|modern|thermal|label
+ * @param string $field_key کلید فیلد از faktorak_get_print_template_fields()
+ * @return bool
+ */
+function faktorak_field_visible( $template, $field_key ) {
+    static $settings = null;
+    if ( null === $settings ) {
+        $settings = Faktorak_Shipping_Invoice_Settings::instance();
+    }
+
+    $mode = $settings->get_setting( 'print_field_mode' );
+    if ( 'selected' !== $mode ) {
+        return true;
+    }
+
+    $selected = (array) $settings->get_setting( 'print_fields_' . $template );
+    return in_array( $field_key, $selected, true );
+}
+
 function faktorak_is_print_document_request() {
     $invoice_get = isset( $_GET['invoice'] ) ? sanitize_text_field( wp_unslash( $_GET['invoice'] ) ) : '';
     $label_get   = isset( $_GET['shipping_label'] ) ? sanitize_text_field( wp_unslash( $_GET['shipping_label'] ) ) : '';
+    $item_list_get = isset( $_GET['item_list'] ) ? sanitize_text_field( wp_unslash( $_GET['item_list'] ) ) : '';
 
-    if ( 'true' === $invoice_get || 'true' === $label_get ) {
+    if ( 'true' === $invoice_get || 'true' === $label_get || 'true' === $item_list_get ) {
         return true;
     }
 
     if ( function_exists( 'get_query_var' ) ) {
         $invoice_qv = get_query_var( 'invoice', '' );
         $label_qv   = get_query_var( 'shipping_label', '' );
-        if ( 'true' === $invoice_qv || 'true' === $label_qv ) {
+        $item_list_qv = get_query_var( 'item_list', '' );
+        if ( 'true' === $invoice_qv || 'true' === $label_qv || 'true' === $item_list_qv ) {
             return true;
         }
     }
@@ -319,12 +418,12 @@ function faktorak_get_other_products() {
 
     $products = array(
         array(
-            'title'       => 'افزونه اتصال ووکامرس به ایتا و بله',
-            'description' => 'دریافت لحظه‌ای سفارش‌های فروشگاه و پیام‌های فرم المنتور در ایتا و بله برای مدیریت سریع و بدون تاخیر.',
-            'url'         => 'https://sajjadshadloo.ir/product/woocommerce-to-eitaa-bale/',
-            'image'       => $image_base . 'woocommerce-eitaa-bale.webp',
+            'title'       => 'افزونه اعلان سفارش ووکامرس به بله، ایتا و روبیکا + فرم‌ساز',
+            'description' => 'ارسال خودکار سفارش‌های ووکامرس و فرم‌های المنتور و Gravity Forms به بله، ایتا و روبیکا با صف ارسال و تلاش مجدد.',
+            'url'         => 'https://sajjadshadloo.ir/product/messenger-woocommerce-notifier/',
+            'image'       => $image_base . 'messenger-woocommerce-notifier.webp',
             'button'      => 'مشاهده محصول',
-            'badge'       => 'ایتا و بله',
+            'badge'       => 'بله، ایتا و روبیکا',
         ),
         array(
             'title'       => 'افزونه بله پرس',
@@ -449,6 +548,27 @@ function faktorak_get_order_shipping_label_url( $order_id, $context = 'admin' ) 
             'order_id'       => $order_id,
             'context'        => sanitize_key( $context ),
             'faktorak_token' => wp_create_nonce( 'faktorak_lbl_' . $order_id ),
+        ),
+        home_url()
+    );
+}
+
+function faktorak_item_list_is_enabled() {
+    return 'yes' === Faktorak_Shipping_Invoice_Settings::instance()->get_setting( 'enable_item_list' );
+}
+
+function faktorak_get_order_item_list_url( $order_id, $context = 'admin' ) {
+    $order_id = absint( $order_id );
+    if ( ! $order_id || ! faktorak_item_list_is_enabled() || ! wc_get_order( $order_id ) ) {
+        return '';
+    }
+
+    return add_query_arg(
+        array(
+            'item_list'      => 'true',
+            'order_id'       => $order_id,
+            'context'        => sanitize_key( $context ),
+            'faktorak_token' => wp_create_nonce( 'faktorak_items_' . $order_id ),
         ),
         home_url()
     );
@@ -680,6 +800,7 @@ function faktorak_manual_invoice_page() {
             if ( $created_order && 'yes' === $created_order->get_meta( '_faktorak_manual_invoice' ) ) :
                 $admin_invoice_url    = faktorak_get_order_invoice_url( $created_order_id, 'admin' );
                 $admin_label_url      = faktorak_get_order_shipping_label_url( $created_order_id, 'admin' );
+                $admin_item_list_url  = faktorak_get_order_item_list_url( $created_order_id, 'admin' );
                 $customer_invoice_url = faktorak_get_order_invoice_url( $created_order_id, 'frontend' );
                 $payment_url          = faktorak_get_order_payment_url( $created_order_id, 'frontend' );
                 $order_edit_url       = $created_order->get_edit_order_url();
@@ -689,6 +810,9 @@ function faktorak_manual_invoice_page() {
                     <p>
                         <a class="button button-primary" href="<?php echo esc_url( $admin_invoice_url ); ?>" target="_blank" rel="noopener">مشاهده/چاپ فاکتور</a>
                         <a class="button" href="<?php echo esc_url( $admin_label_url ); ?>" target="_blank" rel="noopener">چاپ برچسب پستی</a>
+                        <?php if ( $admin_item_list_url ) : ?>
+                            <a class="button" href="<?php echo esc_url( $admin_item_list_url ); ?>" target="_blank" rel="noopener">لیست اقلام</a>
+                        <?php endif; ?>
                         <a class="button" href="<?php echo esc_url( $order_edit_url ); ?>">مشاهده سفارش</a>
                         <?php if ( ! $created_order->is_paid() && $payment_url ) : ?>
                             <a class="button faktorak-pay-btn" href="<?php echo esc_url( $payment_url ); ?>" target="_blank" rel="noopener">لینک پرداخت</a>
@@ -1086,6 +1210,7 @@ function faktorak_manual_invoices_list_page() {
                         $doc_label            = ( 'official' === $row_doc_type ) ? 'فاکتور رسمی' : 'پیش‌فاکتور';
                         $admin_invoice_url    = faktorak_get_order_invoice_url( $order_id, 'admin' );
                         $admin_label_url      = faktorak_get_order_shipping_label_url( $order_id, 'admin' );
+                        $admin_item_list_url  = faktorak_get_order_item_list_url( $order_id, 'admin' );
                         $customer_invoice_url = faktorak_get_order_invoice_url( $order_id, 'frontend' );
                         $payment_url          = faktorak_get_order_payment_url( $order_id, 'frontend' );
                         $order_edit_url       = $order->get_edit_order_url();
@@ -1131,6 +1256,9 @@ function faktorak_manual_invoices_list_page() {
                                         <div class="faktorak-links-modal__actions">
                                             <a href="<?php echo esc_url( $admin_invoice_url ); ?>" target="_blank" rel="noopener" class="button">چاپ فاکتور</a>
                                             <a href="<?php echo esc_url( $admin_label_url ); ?>" target="_blank" rel="noopener" class="button">چاپ برچسب</a>
+                                            <?php if ( $admin_item_list_url ) : ?>
+                                                <a href="<?php echo esc_url( $admin_item_list_url ); ?>" target="_blank" rel="noopener" class="button">لیست اقلام</a>
+                                            <?php endif; ?>
                                             <a href="<?php echo esc_url( $order_edit_url ); ?>" class="button">مشاهده سفارش</a>
                                             <?php if ( ! $order->is_paid() && $payment_url ) : ?>
                                                 <a href="<?php echo esc_url( $payment_url ); ?>" target="_blank" rel="noopener" class="button faktorak-pay-btn">پرداخت</a>
@@ -1729,14 +1857,62 @@ function faktorak_shipping_invoice_add_order_metabox() {
 
 function faktorak_shipping_invoice_metabox_callback($post_or_order) {
     $order_id = is_a($post_or_order, 'WC_Order') ? $post_or_order->get_id() : $post_or_order->ID;
+    $order    = wc_get_order( $order_id );
     $urls = faktorak_get_admin_document_urls( $order_id );
     ?>
     <div class="faktorak-scope faktorak-metabox-buttons">
         <a href="<?php echo esc_url( $urls['shipping_label'] ); ?>" target="_blank" rel="noopener" class="button button-primary faktorak-btn">برچسب پستی</a>
         <a href="<?php echo esc_url( $urls['invoice'] ); ?>" target="_blank" rel="noopener" class="button button-primary faktorak-btn">مشاهده فاکتور</a>
         <a href="<?php echo esc_url( $urls['invoice_thermal'] ); ?>" target="_blank" rel="noopener" class="button button-primary faktorak-btn">چاپ حرارتی</a>
+        <?php if ( ! empty( $urls['item_list'] ) ) : ?>
+            <a href="<?php echo esc_url( $urls['item_list'] ); ?>" target="_blank" rel="noopener" class="button button-primary faktorak-btn">لیست اقلام</a>
+        <?php endif; ?>
+    </div>
+    <?php wp_nonce_field( 'faktorak_save_shipping_label_note', 'faktorak_shipping_label_note_nonce' ); ?>
+    <div class="faktorak-label-note-field">
+        <label for="faktorak_shipping_label_note"><strong>توضیحات برچسب پستی</strong></label>
+        <textarea id="faktorak_shipping_label_note" name="faktorak_shipping_label_note" rows="3" placeholder="مثلاً: شکستنی"><?php echo $order ? esc_textarea( $order->get_meta( '_faktorak_shipping_label_note' ) ) : ''; ?></textarea>
+        <p>اگر خالی باشد، چیزی روی برچسب چاپ نمی‌شود.</p>
     </div>
     <?php
+}
+
+function faktorak_save_shipping_label_note( $order_id, $order = null ) {
+    if (
+        ! isset( $_POST['faktorak_shipping_label_note_nonce'] )
+        || ! wp_verify_nonce(
+            sanitize_text_field( wp_unslash( $_POST['faktorak_shipping_label_note_nonce'] ) ),
+            'faktorak_save_shipping_label_note'
+        )
+    ) {
+        return;
+    }
+
+    if (
+        ! current_user_can( 'manage_woocommerce' )
+        && ! current_user_can( 'edit_shop_orders' )
+        && ! current_user_can( 'edit_post', $order_id )
+    ) {
+        return;
+    }
+
+    if ( ! $order instanceof WC_Order ) {
+        $order = wc_get_order( $order_id );
+    }
+    if ( ! $order ) {
+        return;
+    }
+
+    $note = isset( $_POST['faktorak_shipping_label_note'] )
+        ? sanitize_textarea_field( wp_unslash( $_POST['faktorak_shipping_label_note'] ) )
+        : '';
+
+    if ( '' === trim( $note ) ) {
+        $order->delete_meta_data( '_faktorak_shipping_label_note' );
+    } else {
+        $order->update_meta_data( '_faktorak_shipping_label_note', $note );
+    }
+    $order->save_meta_data();
 }
 
 function faktorak_get_admin_document_urls( $order_id ) {
@@ -1746,6 +1922,7 @@ function faktorak_get_admin_document_urls( $order_id ) {
         'invoice'         => $invoice_url,
         'invoice_thermal' => $invoice_url ? add_query_arg( 'print_size', 'thermal', $invoice_url ) : '',
         'shipping_label'  => faktorak_get_order_shipping_label_url( $order_id, 'admin' ),
+        'item_list'       => faktorak_get_order_item_list_url( $order_id, 'admin' ),
     );
 }
 
@@ -1787,6 +1964,9 @@ function faktorak_render_order_list_actions_html( $order_id ) {
         <a href="<?php echo esc_url( $urls['invoice'] ); ?>" target="_blank" rel="noopener" class="button button-small">فاکتور</a>
         <a href="<?php echo esc_url( $urls['shipping_label'] ); ?>" target="_blank" rel="noopener" class="button button-small">برچسب</a>
         <a href="<?php echo esc_url( $urls['invoice_thermal'] ); ?>" target="_blank" rel="noopener" class="button button-small">حرارتی</a>
+        <?php if ( ! empty( $urls['item_list'] ) ) : ?>
+            <a href="<?php echo esc_url( $urls['item_list'] ); ?>" target="_blank" rel="noopener" class="button button-small">اقلام</a>
+        <?php endif; ?>
     </div>
     <?php
 }
@@ -1933,6 +2113,11 @@ function faktorak_enqueue_admin_styles($hook) {
             defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0',
             true
         );
+        wp_localize_script(
+            'faktorak-export-admin',
+            'faktorakExportAdmin',
+            array( 'ajaxUrl' => admin_url( 'admin-ajax.php' ) )
+        );
     }
     $is_settings_page = ( 'toplevel_page_shipping-invoice-settings' === $hook );
     $is_manual_page   = ( false !== strpos( (string) $hook, 'faktorak-manual-invoices' ) );
@@ -2040,6 +2225,16 @@ function faktorak_enqueue_print_assets( $context ) {
     faktorak_enqueue_custom_fonts_style();
     faktorak_enqueue_print_script();
 
+    if ( 'item-list' === $context ) {
+        wp_enqueue_style(
+            'faktorak-item-list',
+            $assets_url . 'css/item-list.css',
+            array( 'faktorak-custom-fonts' ),
+            faktorak_asset_ver( 'css/item-list.css' )
+        );
+        return;
+    }
+
     if ( 'invoice-thermal' === $context ) {
         wp_enqueue_style(
             'faktorak-invoice-thermal',
@@ -2131,6 +2326,20 @@ function faktorak_shipping_invoice_add_user_buttons_frontend($order) {
 }
 
 function faktorak_shipping_invoice_display_content() {
+    if ( isset( $_GET['item_list'], $_GET['order_id'] ) && 'true' === sanitize_text_field( wp_unslash( $_GET['item_list'] ) ) ) {
+        $order_id = absint( wp_unslash( $_GET['order_id'] ) );
+        if ( ! faktorak_item_list_is_enabled() ) {
+            wp_die( esc_html__( 'لیست اقلام سفارش غیرفعال است.', 'faktorak' ), '', array( 'response' => 404 ) );
+        }
+        if ( ! faktorak_current_user_can_view_print_document( $order_id, 'faktorak_items_' ) ) {
+            wp_die( esc_html__( 'دسترسی غیرمجاز به لیست اقلام.', 'faktorak' ), '', array( 'response' => 403 ) );
+        }
+
+        faktorak_enqueue_print_assets( 'item-list' );
+        include_once plugin_dir_path( __FILE__ ) . '../templates/item-list.php';
+        exit;
+    }
+
     if (isset($_GET['shipping_label']) && $_GET['shipping_label'] === 'true' && isset($_GET['order_id'])) {
         // ✅ کنترل دسترسی: مدیر فروشگاه یا توکن معتبر (جلوگیری از نشت اطلاعات مشتری)
         $order_id = absint( wp_unslash( $_GET['order_id'] ) );
@@ -2173,11 +2382,13 @@ function faktorak_shipping_invoice_display_content() {
 function faktorak_shipping_invoice_rewrite_rules() {
     add_rewrite_rule('^shipping-label/?$', 'index.php?shipping_label=true', 'top');
     add_rewrite_rule('^invoice/?$', 'index.php?invoice=true', 'top');
+    add_rewrite_rule('^item-list/?$', 'index.php?item_list=true', 'top');
 }
 
 function faktorak_shipping_invoice_query_vars($vars) {
     $vars[] = 'shipping_label';
     $vars[] = 'invoice';
+    $vars[] = 'item_list';
     $vars[] = 'order_id';
     return $vars;
 }
@@ -2690,75 +2901,185 @@ function faktorak_convert_proforma_to_official_on_status_change( $order_id, $fro
   CHECKOUT MAP FUNCTIONS
 ----------------------------*/
 
-function faktorak_enqueue_map_assets() {
-    if (is_checkout()) {
-        $vendor_url = plugin_dir_url(__FILE__) . '../assets/vendor/';
-
-        wp_enqueue_style('leaflet-css', $vendor_url . 'leaflet/leaflet.css', array(), '1.9.4');
-        wp_enqueue_script('leaflet-js', $vendor_url . 'leaflet/leaflet.js', array(), '1.9.4', true);
-
-        wp_enqueue_style('leaflet-geocoder-css', $vendor_url . 'leaflet-control-geocoder/Control.Geocoder.css', array('leaflet-css'), '3.3.1');
-        wp_enqueue_script('leaflet-geocoder-js', $vendor_url . 'leaflet-control-geocoder/Control.Geocoder.js', array('leaflet-js'), '3.3.1', true);
-
-        wp_enqueue_style('leaflet-locate-css', $vendor_url . 'leaflet-locatecontrol/L.Control.Locate.min.css', array('leaflet-css'), '0.85.1');
-        wp_enqueue_script('leaflet-locate-js', $vendor_url . 'leaflet-locatecontrol/L.Control.Locate.min.js', array('leaflet-js'), '0.85.1', true);
-
-        /* استایل‌های UI نقشه (طبق خواسته تو) */
-        $map_css = "
-        .leaflet-control-geocoder.leaflet-bar.leaflet-control-geocoder-expanded.leaflet-control{
-            margin:0;border:none;padding:5px 0 5px 5px;border-radius:12px;
-        }
-        .leaflet-control-geocoder-form input[type='search']{ font-size:13px; }
-        .fb-map-message{ font-size:14px; font-family:inherit !important; }
-        button.leaflet-control-geocoder-icon{ padding:0; border:none; }
-        ";
-        wp_add_inline_style('leaflet-geocoder-css', $map_css);
-
-        $inline_script = "
-        document.addEventListener('DOMContentLoaded', function(){
-            if (document.getElementById('fb-map')) {
-                const map = L.map('fb-map').setView([35.6892, 51.3890], 13);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
-                let marker;
-                map.on('click', function(e){
-                    if(marker) map.removeLayer(marker);
-                    marker = L.marker(e.latlng).addTo(map);
-                    document.querySelector('#checkout_latlng').value = e.latlng.lat + ',' + e.latlng.lng;
-                });
-
-                const geocoder = L.Control.geocoder({
-                    collapsed:false, defaultMarkGeocode:false,
-                    placeholder:'جستجو شهر یا آدرس...', errorMessage:'هیچ نتیجه‌ای پیدا نشد',
-                    geocoder:L.Control.Geocoder.nominatim({ geocodingQueryParams:{ 'accept-language':'fa', 'countrycodes':'ir' } })
-                }).on('markgeocode', function(e){
-                    const latlng = e.geocode.center;
-                    map.setView(latlng, 14);
-                    if(marker) map.removeLayer(marker);
-                    marker = L.marker(latlng).addTo(map);
-                    document.querySelector('#checkout_latlng').value = latlng.lat + ',' + latlng.lng;
-                }).addTo(map);
-
-                L.control.locate({
-                    position:'topleft', flyTo:true, keepCurrentZoomLevel:false,
-                    strings:{ title:'مکان فعلی من' }
-                }).addTo(map);
-            }
-        });";
-        wp_add_inline_script('leaflet-geocoder-js', $inline_script);
+/**
+ * مختصات ورودی را اعتبارسنجی می‌کند.
+ *
+ * ورودی از یک فیلد hidden می‌آید، پس کاملاً قابل دستکاری است و
+ * sanitize_text_field به‌تنهایی کافی نیست. فقط فرمت «lat,lng» با بازهٔ
+ * جغرافیایی معتبر پذیرفته می‌شود.
+ *
+ * @param string $value مقدار خام.
+ * @return string مختصات نرمال‌شده، یا رشتهٔ خالی در صورت نامعتبر بودن.
+ */
+function faktorak_sanitize_latlng( $value ) {
+    $value = trim( (string) $value );
+    if ( '' === $value ) {
+        return '';
     }
+
+    if ( ! preg_match( '/^(-?\d{1,2}(?:\.\d{1,8})?),(-?\d{1,3}(?:\.\d{1,8})?)$/', $value, $m ) ) {
+        return '';
+    }
+
+    $lat = (float) $m[1];
+    $lng = (float) $m[2];
+
+    if ( $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 ) {
+        return '';
+    }
+
+    return $lat . ',' . $lng;
+}
+
+function faktorak_enqueue_map_assets() {
+    if ( ! is_checkout() ) {
+        return;
+    }
+
+    $vendor_url = faktorak_get_assets_url() . 'vendor/';
+
+    wp_enqueue_style('leaflet-css', $vendor_url . 'leaflet/leaflet.css', array(), '1.9.4');
+    wp_enqueue_script('leaflet-js', $vendor_url . 'leaflet/leaflet.js', array(), '1.9.4', true);
+
+    wp_enqueue_style('leaflet-geocoder-css', $vendor_url . 'leaflet-control-geocoder/Control.Geocoder.css', array('leaflet-css'), '3.3.1');
+    wp_enqueue_script('leaflet-geocoder-js', $vendor_url . 'leaflet-control-geocoder/Control.Geocoder.js', array('leaflet-js'), '3.3.1', true);
+
+    wp_enqueue_style('leaflet-locate-css', $vendor_url . 'leaflet-locatecontrol/L.Control.Locate.min.css', array('leaflet-css'), '0.85.1');
+    wp_enqueue_script('leaflet-locate-js', $vendor_url . 'leaflet-locatecontrol/L.Control.Locate.min.js', array('leaflet-js'), '0.85.1', true);
+
+    /* استایل‌های UI نقشه */
+    $map_css = "
+    .leaflet-control-geocoder.leaflet-bar.leaflet-control-geocoder-expanded.leaflet-control{
+        margin:0;border:none;padding:5px 0 5px 5px;border-radius:12px;
+    }
+    .leaflet-control-geocoder-form input[type='search']{ font-size:13px; }
+    .fb-map-message{ font-size:14px; font-family:inherit !important; }
+    button.leaflet-control-geocoder-icon{ padding:0; border:none; }
+    ";
+    wp_add_inline_style('leaflet-geocoder-css', $map_css);
+
+    wp_enqueue_script(
+        'faktorak-checkout-map',
+        faktorak_get_assets_url() . 'js/checkout-map.js',
+        array( 'leaflet-js', 'leaflet-geocoder-js', 'leaflet-locate-js', 'jquery' ),
+        faktorak_asset_ver( 'js/checkout-map.js' ),
+        true
+    );
+
+    /**
+     * تنظیمات نقشهٔ تسویه‌حساب.
+     *
+     * tileUrl قابل فیلتر است تا سایت‌هایی که به tile.openstreetmap.org دسترسی
+     * پایداری ندارند بتوانند سرور دیگری بگذارند.
+     */
+    $map_config = apply_filters(
+        'faktorak_checkout_map_config',
+        array(
+            'tileUrl'         => 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            'tileAttribution' => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            'defaultLat'      => 35.6892,
+            'defaultLng'      => 51.3890,
+            'defaultZoom'     => 13,
+            'i18n'            => array(
+                'selected'          => 'مکان انتخاب شد. برای نهایی کردن، دکمهٔ ثبت را بزنید.',
+                'confirmed'         => 'مکان شما ثبت شد ✓',
+                'searchPlaceholder' => 'جستجو شهر یا آدرس...',
+                'searchError'       => 'هیچ نتیجه‌ای پیدا نشد',
+                'locateTitle'       => 'مکان فعلی من',
+                'addressLoading'    => 'در حال دریافت آدرس تقریبی...',
+                'addressPrefix'     => 'آدرس تقریبی: ',
+            ),
+        )
+    );
+
+    wp_localize_script( 'faktorak-checkout-map', 'faktorakCheckoutMap', $map_config );
+}
+
+/**
+ * مارک‌آپ نقشه را برمی‌گرداند.
+ *
+ * فقط یک بار در هر صفحه رندر می‌شود؛ اگر هم هوک و هم شورت‌کد فعال باشند،
+ * فراخوانی دوم نادیده گرفته می‌شود تا id تکراری (و شکستن جاوااسکریپت) پیش نیاید.
+ *
+ * @return string
+ */
+function faktorak_get_checkout_map_html() {
+    static $rendered = false;
+    if ( $rendered ) {
+        return '';
+    }
+    $rendered = true;
+
+    // اگر فرم قبلاً ارسال شده و خطا خورده، انتخاب کاربر نباید پاک شود.
+    $saved = '';
+    if ( isset( $_POST['checkout_latlng'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Repopulating a field after a failed checkout validation; value is validated and the order save path has its own nonce.
+        $saved = faktorak_sanitize_latlng( wp_unslash( $_POST['checkout_latlng'] ) );
+    }
+
+    $html  = '<div class="faktorak-checkout-map">';
+    $html .= '<div class="fb-map-message">می‌توانید برای ارسال مطمئن‌تر، لوکیشن خود را روی نقشه ثبت کنید.</div>';
+    $html .= '<div id="fb-map" class="fb-map-canvas"></div>';
+    $html .= '<div class="fb-map-actions">';
+    $html .= '<button type="button" id="fb-map-confirm" class="button fb-map-confirm" disabled>ثبت این مکان</button>';
+    $html .= '<span id="fb-map-status" class="fb-map-status is-idle">هنوز مکانی ثبت نشده است.</span>';
+    $html .= '</div>';
+    // آدرس تقریبی صرفاً نمایشی است و توسط جاوااسکریپت پر می‌شود.
+    $html .= '<div id="fb-map-address" class="fb-map-address" hidden></div>';
+    $html .= '<input type="hidden" id="checkout_latlng" name="checkout_latlng" value="' . esc_attr( $saved ) . '">';
+    $html .= '</div>';
+
+    return $html;
 }
 
 function faktorak_display_checkout_map($checkout){
-    echo '<div class="fb-map-message">می‌توانید برای ارسال مطمئن‌تر، لوکیشن خود را روی نقشه ثبت کنید.</div>';
-    echo '<div id="fb-map" class="fb-map-canvas"></div>';
-    echo '<input type="hidden" id="checkout_latlng" name="checkout_latlng">';
+    echo faktorak_get_checkout_map_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup is built and escaped inside the helper.
+}
+
+/**
+ * شورت‌کد [faktorak_checkout_map].
+ *
+ * نقشه فقط در صفحهٔ تسویه‌حساب رندر می‌شود. اگر بیلدر آن را کنار فرم قرار دهد،
+ * checkout-map.js یک فیلد همگام‌شده داخل فرم می‌سازد تا مختصات همراه سفارش
+ * ارسال و ذخیره شود.
+ *
+ * @return string
+ */
+function faktorak_checkout_map_shortcode() {
+    $settings = Faktorak_Shipping_Invoice_Settings::instance();
+    if ( $settings->get_setting( 'enable_checkout_map' ) !== 'yes' ) {
+        return '';
+    }
+
+    // در حالت خودکار، هوک ووکامرس نقشه را داخل فرم قرار می‌دهد و شورت‌کد
+    // عمداً خروجی ندارد تا نقشهٔ تکراری ایجاد نشود.
+    if ( $settings->get_setting( 'checkout_map_display_mode' ) !== 'shortcode' ) {
+        return '';
+    }
+
+    if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-received' ) ) {
+        // فقط برای مدیر، تا وقتی شورت‌کد را جای اشتباه گذاشته سردرگم نشود.
+        if ( current_user_can( 'manage_woocommerce' ) ) {
+            return '<div class="faktorak-scope"><p class="fb-map-notice">'
+                . esc_html__( 'نقشهٔ فاکتورک فقط در صفحهٔ تسویه‌حساب کار می‌کند. این پیام تنها برای مدیران نمایش داده می‌شود.', 'faktorak' )
+                . '</p></div>';
+        }
+        return '';
+    }
+
+    return '<div class="faktorak-scope">' . faktorak_get_checkout_map_html() . '</div>';
 }
 
 function faktorak_save_map_location($order, $data){
-    if(!empty($_POST['checkout_latlng'])){
-        $order->update_meta_data('_delivery_location', sanitize_text_field( wp_unslash( $_POST['checkout_latlng'] ) ));
+    if ( ! isset( $_POST['checkout_latlng'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Runs inside woocommerce_checkout_create_order, after WooCommerce has verified the checkout nonce.
+        return;
     }
+
+    $location = faktorak_sanitize_latlng( wp_unslash( $_POST['checkout_latlng'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- See above.
+    if ( '' === $location ) {
+        return;
+    }
+
+    $order->update_meta_data( '_delivery_location', $location );
 }
 
 function faktorak_display_location_in_admin($order){

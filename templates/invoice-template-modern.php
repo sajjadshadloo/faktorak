@@ -23,7 +23,7 @@ $settings = Faktorak_Shipping_Invoice_Settings::instance();
 /** اطلاعات فروشگاه از تنظیمات افزونه */
 $store = array(
     'logo'     => $settings->get_setting('logo_url'),
-    'name'     => $settings->get_setting('sender_name') ?: get_bloginfo('name'),
+    'name'     => $settings->get_setting('sender_name'),
     'address'  => $settings->get_setting('sender_address'),
     'postcode' => $settings->get_setting('sender_postcode'),
     'phone'    => $settings->get_setting('sender_phone'),
@@ -47,8 +47,8 @@ $billing_name  = trim( $order->get_formatted_billing_full_name() );
 $billing_phone = $order->get_billing_phone();
 $billing_email = $order->get_billing_email();
 $shipping_addr = $order->get_formatted_shipping_address() ?: $order->get_formatted_billing_address();
-$pay_method    = $order->get_payment_method_title() ?: '—';
-$ship_method   = $order->get_shipping_method() ?: '—';
+$pay_method    = trim( (string) $order->get_payment_method_title() );
+$ship_method   = trim( (string) $order->get_shipping_method() );
 
 /** محاسبات جمع‌ها */
 $subtotal   = 0;
@@ -63,6 +63,33 @@ $total      = (float) $order->get_total();
 
 /** QR برای صفحه مشاهده سفارش */
 $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink('myaccount') );
+
+// نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
+$show_buyer_info        = faktorak_field_visible( 'modern', 'buyer_info' );
+$show_shipping_address  = faktorak_field_visible( 'modern', 'shipping_address' );
+$show_payment_method    = faktorak_field_visible( 'modern', 'payment_method' );
+$show_shipping_method   = faktorak_field_visible( 'modern', 'shipping_method' );
+$show_item_unit_price   = faktorak_field_visible( 'modern', 'item_unit_price' );
+$show_item_discount     = faktorak_field_visible( 'modern', 'item_discount' );
+$show_item_tax          = faktorak_field_visible( 'modern', 'item_tax' );
+$show_totals_subtotal   = faktorak_field_visible( 'modern', 'totals_subtotal' );
+$show_totals_discount   = faktorak_field_visible( 'modern', 'totals_discount' );
+$show_totals_fees       = faktorak_field_visible( 'modern', 'totals_fees' );
+$show_totals_tax        = faktorak_field_visible( 'modern', 'totals_tax' );
+$show_totals_shipping   = faktorak_field_visible( 'modern', 'totals_shipping' );
+$show_notes             = faktorak_field_visible( 'modern', 'notes' );
+$show_signature_field   = faktorak_field_visible( 'modern', 'signature' );
+$show_qr_footer         = faktorak_field_visible( 'modern', 'qr_footer' );
+
+$has_buyer_info    = '' !== trim( (string) $billing_name . (string) $billing_phone . (string) $billing_email );
+$has_shipping_addr = '' !== trim( wp_strip_all_tags( (string) $shipping_addr ) );
+$admin_note        = trim( (string) $settings->get_setting( 'admin_note' ) );
+$customer_note     = trim( (string) $order->get_customer_note() );
+$signature_url     = trim( (string) $settings->get_setting( 'signature_url' ) );
+$has_notes         = $show_notes && ( '' !== $admin_note || '' !== $customer_note );
+$has_signature     = $show_signature_field
+    && 'yes' === $settings->get_setting( 'enable_signature' )
+    && '' !== $signature_url;
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -106,11 +133,11 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
       <div class="fak-brand">
         <?php if ( ! empty($store['logo']) ): ?>
           <img class="fak-logo faktorak-no-lazy no-lazy" src="<?php echo esc_url($store['logo']); ?>" alt="<?php echo esc_attr($store['name']); ?>" loading="eager" decoding="sync" fetchpriority="high" data-no-lazy="1">
-        <?php else: ?>
-          <div class="fak-logo" style="display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:12px">LOGO</div>
         <?php endif; ?>
         <div class="fak-store">
-          <h1><?php echo esc_html( $store['name'] ); ?></h1>
+          <?php if ( $store['name'] ) : ?>
+            <h1><?php echo esc_html( $store['name'] ); ?></h1>
+          <?php endif; ?>
           <div class="meta">
             <?php
               $host = $store['url'] ? wp_parse_url($store['url'], PHP_URL_HOST) : '';
@@ -141,60 +168,56 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
 
     <!-- کارت‌ها -->
     <div class="fak-cards">
+      <?php if ( $show_buyer_info && $has_buyer_info ) : ?>
       <div class="fak-card">
         <h3>اطلاعات خریدار</h3>
-        <div class="row">نام: <?php echo esc_html( $billing_name ?: '—' ); ?></div>
-        <div class="row">موبایل: <?php echo esc_html( $billing_phone ?: '—' ); ?></div>
-        <div class="row">ایمیل: <?php echo esc_html( $billing_email ?: '—' ); ?></div>
+        <?php if ( $billing_name ) : ?><div class="row">نام: <?php echo esc_html( $billing_name ); ?></div><?php endif; ?>
+        <?php if ( $billing_phone ) : ?><div class="row">موبایل: <?php echo esc_html( $billing_phone ); ?></div><?php endif; ?>
+        <?php if ( $billing_email ) : ?><div class="row">ایمیل: <?php echo esc_html( $billing_email ); ?></div><?php endif; ?>
       </div>
+      <?php endif; ?>
+      <?php if ( $show_shipping_address && $has_shipping_addr ) : ?>
       <div class="fak-card">
         <h3>آدرس ارسال</h3>
-        <div class="row"><?php echo wp_kses_post( nl2br( $shipping_addr ?: '—' ) ); ?></div>
+        <div class="row"><?php echo wp_kses_post( nl2br( $shipping_addr ) ); ?></div>
       </div>
+      <?php endif; ?>
       <div class="fak-card">
         <h3>خلاصه سفارش</h3>
-        <div class="row">روش پرداخت: <?php echo esc_html( $pay_method ); ?></div>
-        <div class="row">روش ارسال: <?php echo esc_html( $ship_method ); ?></div>
+        <?php if ( $show_payment_method && $pay_method ) : ?>
+          <div class="row">روش پرداخت: <?php echo esc_html( $pay_method ); ?></div>
+        <?php endif; ?>
+        <?php if ( $show_shipping_method && $ship_method ) : ?>
+          <div class="row">روش ارسال: <?php echo esc_html( $ship_method ); ?></div>
+        <?php endif; ?>
         <div class="row">تاریخ ثبت: <?php echo esc_html( $order_date ); ?></div>
       </div>
     </div>
 
     <!-- یادداشت و امضا -->
+    <?php if ( $has_notes || $has_signature ) : ?>
     <div class="fak-summary">
+      <?php if ( $has_notes ) : ?>
       <div class="fak-note">
-        <?php
-        $admin_note    = trim( (string) $settings->get_setting('admin_note') );
-        $customer_note = trim( (string) $order->get_customer_note() );
-        ?>
-        <strong>یادداشت فروشنده:</strong>
-        <div>
-          <?php
-          if ( $admin_note ) {
-              echo wp_kses_post( nl2br( esc_html( $admin_note ) ) );
-          } else {
-              echo 'از خرید شما سپاسگزاریم.';
-          }
-          ?>
-        </div>
-
+        <?php if ( $admin_note ) : ?>
+          <strong>یادداشت فروشنده:</strong>
+          <div><?php echo wp_kses_post( nl2br( esc_html( $admin_note ) ) ); ?></div>
+        <?php endif; ?>
         <?php if ( $customer_note ) : ?>
-          <hr style="border:none;border-top:1px dashed #d1d5db;margin:10px 0;">
+          <?php if ( $admin_note ) : ?><hr style="border:none;border-top:1px dashed #d1d5db;margin:10px 0;"><?php endif; ?>
           <strong>یادداشت مشتری:</strong>
           <div><?php echo wp_kses_post( nl2br( esc_html( $customer_note ) ) ); ?></div>
         <?php endif; ?>
       </div>
+      <?php endif; ?>
+      <?php if ( $has_signature ) : ?>
       <div class="fak-stamp">
-        <?php
-        $signature_url    = $settings->get_setting('signature_url');
-        $enable_signature = ($settings->get_setting('enable_signature') === 'yes');
-        if ( $enable_signature && ! empty($signature_url) ): ?>
-          <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url( $signature_url ); ?>" alt="امضا/مهر" loading="eager" decoding="sync" data-no-lazy="1">
-          <div class="cap">امضا و مهر فروشنده</div>
-        <?php else: ?>
-          <div style="color:#9ca3af;font-size:12px;padding:22px 0">بدون امضا</div>
-        <?php endif; ?>
+        <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url( $signature_url ); ?>" alt="امضا/مهر" loading="eager" decoding="sync" data-no-lazy="1">
+        <div class="cap">امضا و مهر فروشنده</div>
       </div>
+      <?php endif; ?>
     </div>
+    <?php endif; ?>
 
     <!-- جدول اقلام -->
     <div class="fak-items-wrap">
@@ -203,9 +226,9 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
         <tr>
           <th style="width:40%">شرح کالا</th>
           <th>تعداد</th>
-          <th>قیمت واحد</th>
-          <th>تخفیف</th>
-          <th>مالیات</th>
+          <?php if ( $show_item_unit_price ) : ?><th>قیمت واحد</th><?php endif; ?>
+          <?php if ( $show_item_discount ) : ?><th>تخفیف</th><?php endif; ?>
+          <?php if ( $show_item_tax ) : ?><th>مالیات</th><?php endif; ?>
           <th>قیمت کل</th>
         </tr>
       </thead>
@@ -229,7 +252,10 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
             <?php endif; ?>
           </td>
           <td><?php echo esc_html( wc_format_decimal($qty, 0) ); ?></td>
+          <?php if ( $show_item_unit_price ) : ?>
           <td><?php echo wp_kses_post( wc_price($unit_price, array('currency' => $order->get_currency())) ); ?></td>
+          <?php endif; ?>
+          <?php if ( $show_item_discount ) : ?>
           <td>
             <?php
             if ( $line_disc ) {
@@ -239,6 +265,8 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
             }
             ?>
           </td>
+          <?php endif; ?>
+          <?php if ( $show_item_tax ) : ?>
           <td>
             <?php
             if ( $line_tax ) {
@@ -248,6 +276,7 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
             }
             ?>
           </td>
+          <?php endif; ?>
           <td><?php echo wp_kses_post( wc_price($line_total + $line_tax, array('currency' => $order->get_currency())) ); ?></td>
         </tr>
         <?php endforeach; ?>
@@ -259,19 +288,30 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
     <div class="fak-total">
       <div class="spacer"></div>
       <div class="box">
+        <?php if ( $show_totals_subtotal ) : ?>
         <div class="row"><div>جمع جزء</div><div><?php echo wp_kses_post( wc_price($subtotal, array('currency'=>$order->get_currency())) ); ?></div></div>
+        <?php endif; ?>
+        <?php if ( $show_totals_discount && $discount > 0 ) : ?>
         <div class="row"><div>تخفیف</div><div><?php echo wp_kses_post( wc_price($discount, array('currency'=>$order->get_currency())) ); ?></div></div>
-        <?php foreach ( $order->get_fees() as $fee_item ) : ?>
-          <div class="row"><div><?php echo esc_html( $fee_item->get_name() ); ?></div><div><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></div></div>
-        <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ( $show_totals_fees ) : ?>
+          <?php foreach ( $order->get_fees() as $fee_item ) : ?>
+            <div class="row"><div><?php echo esc_html( $fee_item->get_name() ); ?></div><div><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></div></div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+        <?php if ( $show_totals_tax && $tax_total > 0 ) : ?>
         <div class="row"><div>مالیات</div><div><?php echo wp_kses_post( wc_price($tax_total, array('currency'=>$order->get_currency())) ); ?></div></div>
+        <?php endif; ?>
+        <?php if ( $show_totals_shipping ) : ?>
         <div class="row"><div>هزینه ارسال</div><div><?php echo wp_kses_post( wc_price($shipping_t, array('currency'=>$order->get_currency())) ); ?></div></div>
+        <?php endif; ?>
         <div class="row total"><div>مبلغ قابل پرداخت</div><div><?php echo wp_kses_post( wc_price($total, array('currency'=>$order->get_currency())) ); ?></div></div>
       </div>
     </div>
 
     <!-- فوتر -->
     <div class="fak-footer">
+      <?php if ( $show_qr_footer ) : ?>
       <div class="fak-qr">
         <div class="faktorak-qr" data-qr="<?php echo esc_attr( esc_url( $view_url ) ); ?>" data-qr-size="92"></div>
         <div>
@@ -279,10 +319,12 @@ $view_url = wc_get_endpoint_url( 'view-order', $order_id, wc_get_page_permalink(
           <div class="meta">برای مشاهده جزئیات سفارش، QR را اسکن کنید یا به لینک سفارش مراجعه کنید.</div>
         </div>
       </div>
+      <?php endif; ?>
       <div class="fak-thanks">
-        از خرید شما سپاسگزاریم 🌿<br>
-        هر پرسشی داشتید با پشتیبانی تماس بگیرید:
-        <?php echo esc_html( $store['phone'] ?: '—' ); ?>
+        از خرید شما سپاسگزاریم 🌿
+        <?php if ( $store['phone'] ) : ?>
+          <br>هر پرسشی داشتید با پشتیبانی تماس بگیرید: <?php echo esc_html( $store['phone'] ); ?>
+        <?php endif; ?>
       </div>
     </div>
   </div>

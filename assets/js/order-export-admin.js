@@ -110,9 +110,67 @@
     });
   }
 
+  /* ---------- ذخیرهٔ خودکار «موارد داخل خروجی» (سفارشات + کاربران) ---------- */
+  function initFieldPrefsAutosave() {
+    const blocks = document.querySelectorAll('.fak-field-prefs-autosave');
+    if (!blocks.length) return;
+
+    blocks.forEach(function (block) {
+      const ajaxAction = block.getAttribute('data-ajax-action');
+      const nonce = block.getAttribute('data-ajax-nonce');
+      const ajaxUrl = (window.faktorakExportAdmin && window.faktorakExportAdmin.ajaxUrl) || null;
+      const statusEl = block.querySelector('.fak-field-prefs-status');
+      if (!ajaxAction || !nonce || !ajaxUrl) return;
+
+      let saveTimer = null;
+
+      function setStatus(text) {
+        if (!statusEl) return;
+        statusEl.textContent = text;
+        if (text) {
+          clearTimeout(setStatus._t);
+          setStatus._t = setTimeout(function () { statusEl.textContent = ''; }, 1800);
+        }
+      }
+
+      function save() {
+        const modeInput = block.querySelector('input[name="export_field_mode"]:checked');
+        const mode = modeInput ? modeInput.value : 'all';
+        const fields = Array.prototype.map.call(
+          block.querySelectorAll('input[name="export_fields[]"]:checked'),
+          function (cb) { return cb.value; }
+        );
+
+        const body = new URLSearchParams();
+        body.set('action', ajaxAction);
+        body.set('nonce', nonce);
+        body.set('mode', mode === 'custom' ? 'custom' : 'all');
+        fields.forEach(function (f) { body.append('fields[]', f); });
+
+        setStatus('در حال ذخیره…');
+        fetch(ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
+          .then(function (res) { return res.json(); })
+          .then(function (json) { setStatus(json && json.success ? 'ذخیره شد' : 'ذخیره نشد'); })
+          .catch(function () { setStatus('ذخیره نشد'); });
+      }
+
+      function scheduleSave() {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(save, 400);
+      }
+
+      block.addEventListener('change', function (e) {
+        if (e.target.matches('input[name="export_field_mode"]') || e.target.matches('input[name="export_fields[]"]')) {
+          scheduleSave();
+        }
+      });
+    });
+  }
+
   function init() {
     initOrderExport();
     initUserExport();
+    initFieldPrefsAutosave();
   }
 
   if (document.readyState === 'loading') {

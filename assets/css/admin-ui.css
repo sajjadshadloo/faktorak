@@ -155,6 +155,20 @@ body.toplevel_page_shipping-invoice-settings
   grid-template-columns: 1fr;
 }
 
+/* کارت تکِ ردیف آخر (تعداد فرد) کل عرض را بگیرد تا نیمهٔ خالی نماند. */
+body.toplevel_page_shipping-invoice-settings
+  .fak-shortcodes-grid
+  > .fak-shortcode-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+body.toplevel_page_shipping-invoice-settings
+  .fak-side-col
+  .fak-shortcodes-grid
+  > .fak-shortcode-card:last-child:nth-child(odd) {
+  grid-column: auto;
+}
+
 body.toplevel_page_shipping-invoice-settings .fak-settings-grid > .fak-field,
 body.toplevel_page_shipping-invoice-settings .fak-features-grid > .fak-switch,
 body.toplevel_page_shipping-invoice-settings
@@ -289,6 +303,38 @@ body.toplevel_page_shipping-invoice-settings .fak-features-grid .fak-switch {
   flex-direction: row-reverse;
 }
 
+body.toplevel_page_shipping-invoice-settings .fak-map-display-mode {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+  padding: 12px 14px;
+}
+
+body.toplevel_page_shipping-invoice-settings .fak-map-display-mode[hidden] {
+  display: none !important;
+}
+
+body.toplevel_page_shipping-invoice-settings .fak-map-display-mode__title {
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+body.toplevel_page_shipping-invoice-settings .fak-map-display-mode .fak-choice-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.toplevel_page_shipping-invoice-settings .fak-map-display-mode code {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+
 body.toplevel_page_shipping-invoice-settings .fak-switch input {
   display: none;
 }
@@ -360,10 +406,15 @@ body.toplevel_page_shipping-invoice-settings .fak-shortcode-card {
 
 body.toplevel_page_shipping-invoice-settings .fak-shortcode-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+body.toplevel_page_shipping-invoice-settings .fak-shortcode-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 body.toplevel_page_shipping-invoice-settings .fak-shortcode-title {
@@ -380,6 +431,7 @@ body.toplevel_page_shipping-invoice-settings .fak-shortcode-desc {
 }
 
 body.toplevel_page_shipping-invoice-settings .fak-copy-btn--inline {
+  flex: 0 0 auto;
   width: auto !important;
   min-width: 72px;
 }
@@ -444,6 +496,10 @@ body.toplevel_page_shipping-invoice-settings
   }
 
   body.toplevel_page_shipping-invoice-settings .fak-logo-uploader {
+    grid-template-columns: 1fr;
+  }
+
+  body.toplevel_page_shipping-invoice-settings .fak-map-display-mode .fak-choice-group {
     grid-template-columns: 1fr;
   }
 
@@ -814,6 +870,18 @@ body.toplevel_page_shipping-invoice-settings .faktorak-settings-page {
   background: #fff;
 }
 
+.faktorak-admin-page .fak-table-wrap.fak-scrollable-preview {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.faktorak-admin-page .fak-table-wrap.fak-scrollable-preview table.widefat thead th,
+.faktorak-admin-page .fak-table-wrap.fak-scrollable-preview table.widefat thead td {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .faktorak-admin-page table.widefat {
   border: 0;
   border-collapse: separate;
@@ -970,6 +1038,78 @@ body.toplevel_page_shipping-invoice-settings .faktorak-settings-page {
   margin-top: 12px;
 }
 
+.faktorak-admin-page .fak-print-fields-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.faktorak-admin-page .fak-print-fields-tab {
+  border: 1px solid var(--fak-admin-stroke);
+  border-radius: 8px;
+  background: var(--fak-admin-soft);
+  color: var(--fak-admin-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+.faktorak-admin-page .fak-print-fields-tab.is-active {
+  background: var(--fak-admin-primary);
+  border-color: var(--fak-admin-primary);
+  color: #fff;
+}
+
+.faktorak-admin-page .fak-print-fields-panel {
+  display: none;
+}
+
+.faktorak-admin-page .fak-print-fields-panel.is-active {
+  display: grid;
+}
+
+.faktorak-admin-page .fak-print-fields-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.faktorak-admin-page .fak-print-fields-actions .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.faktorak-admin-page .fak-field-grid[aria-disabled="true"] .fak-field-chip {
+  opacity: 0.55;
+}
+
+.faktorak-label-note-field {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fak-admin-stroke, #dcdcde);
+}
+
+.faktorak-label-note-field label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.faktorak-label-note-field textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.faktorak-label-note-field p {
+  margin: 6px 0 0;
+  color: var(--fak-admin-muted, #646970);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
 .faktorak-admin-page .fak-field-chip,
 .faktorak-admin-page .fak-choice-group label {
   display: flex;
@@ -983,6 +1123,12 @@ body.toplevel_page_shipping-invoice-settings .faktorak-settings-page {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.faktorak-admin-page .fak-field-prefs-status {
+  font-size: 12px;
+  color: var(--fak-admin-muted);
+  min-width: 70px;
 }
 
 .faktorak-admin-page .fak-modal-backdrop,

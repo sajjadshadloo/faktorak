@@ -34,6 +34,7 @@ $recipient_address_2 = $order->get_billing_address_2();
 $full_address        = $recipient_address_1 . ( $recipient_address_2 ? ' - ' . $recipient_address_2 : '' );
 $recipient_phone     = $order->get_billing_phone();
 $recipient_postcode  = $order->get_billing_postcode();
+$package_note        = trim( (string) $order->get_meta( '_faktorak_shipping_label_note' ) );
 
 // فرمت تاریخ
 $order_date = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y-m-d' ) : '';
@@ -50,6 +51,18 @@ if ( $context === 'admin' ) {
 
 // دریافت لوکیشن از متادیتای سفارش
 $location = $order->get_meta('_delivery_location');
+
+// نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
+$show_logo               = faktorak_field_visible( 'label', 'logo' );
+$show_recipient_state    = faktorak_field_visible( 'label', 'recipient_state' );
+$show_recipient_city     = faktorak_field_visible( 'label', 'recipient_city' );
+$show_recipient_postcode = faktorak_field_visible( 'label', 'recipient_postcode' );
+$show_recipient_phone    = faktorak_field_visible( 'label', 'recipient_phone' );
+$show_sender_address     = faktorak_field_visible( 'label', 'sender_address' );
+$show_sender_postcode    = faktorak_field_visible( 'label', 'sender_postcode' );
+$show_sender_phone       = faktorak_field_visible( 'label', 'sender_phone' );
+$show_location_qr        = faktorak_field_visible( 'label', 'location_qr' );
+$show_package_note       = faktorak_field_visible( 'label', 'package_note' );
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -66,7 +79,7 @@ $location = $order->get_meta('_delivery_location');
         <div class="label-inner">
 
             <div class="shop-logo">
-                <?php if ( ! empty( $logo_url ) ) : ?>
+                <?php if ( $show_logo && ! empty( $logo_url ) ) : ?>
                     <div class="logo-box">
                         <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url($logo_url); ?>" alt="لوگو" loading="eager" decoding="sync" fetchpriority="high" data-no-lazy="1">
                     </div>
@@ -80,12 +93,12 @@ $location = $order->get_meta('_delivery_location');
                             <div class="component full-name">
                                 <span class="content"><span class="title">نام گیرنده:</span> <span><?php echo esc_html($recipient_name); ?></span></span>
                             </div>
-                            <?php if ( ! empty( $recipient_state ) ) : ?>
+                            <?php if ( $show_recipient_state && ! empty( $recipient_state ) ) : ?>
                             <div class="component state">
                                 <span class="content"><span class="title">استان:</span> <span><?php echo esc_html($recipient_state); ?></span></span>
                             </div>
                             <?php endif; ?>
-                            <?php if ( ! empty( $recipient_city ) ) : ?>
+                            <?php if ( $show_recipient_city && ! empty( $recipient_city ) ) : ?>
                             <div class="component city">
                                 <span class="content"><span class="title">شهر:</span> <span><?php echo esc_html($recipient_city); ?></span></span>
                             </div>
@@ -93,17 +106,17 @@ $location = $order->get_meta('_delivery_location');
                             <div class="component recipient">
                                 <span class="content"><span class="title">آدرس:</span> <span><?php echo esc_html($full_address); ?></span></span>
                             </div>
-                            <?php if ( ! empty( $recipient_postcode ) ) : ?>
+                            <?php if ( $show_recipient_postcode && ! empty( $recipient_postcode ) ) : ?>
                             <div class="component postcode">
                                 <span class="content"><span class="title">کدپستی:</span> <span><?php echo esc_html($recipient_postcode); ?></span></span>
                             </div>
                             <?php endif; ?>
-                            <?php if ( ! empty( $recipient_phone ) ) : ?>
+                            <?php if ( $show_recipient_phone && ! empty( $recipient_phone ) ) : ?>
                             <div class="component phone">
                                 <span class="content"><span class="title">تلفن:</span> <span><?php echo esc_html($recipient_phone); ?></span></span>
                             </div>
                             <?php endif; ?>
-                            <?php if ( $location ) :
+                            <?php if ( $show_location_qr && $location ) :
                                 $maps_url = 'https://www.google.com/maps?q=' . rawurlencode( $location ); ?>
                                 <div class="barcode-recipient" style="margin-top: 15px;">
                                     <div class="faktorak-qr" data-qr="<?php echo esc_attr( esc_url( $maps_url ) ); ?>" data-qr-size="90"></div>
@@ -115,23 +128,33 @@ $location = $order->get_meta('_delivery_location');
                             <div class="component title">
                                 <span class="content"><span class="title">فرستنده:</span> <span><?php echo esc_html($sender_name); ?></span></span>
                             </div>
-                            <?php if ( ! empty( $sender_address ) ) : ?>
+                            <?php if ( $show_sender_address && ! empty( $sender_address ) ) : ?>
                             <div class="component address">
                                 <span class="content"><span class="title">آدرس:</span> <span><?php echo esc_html($sender_address); ?></span></span>
                             </div>
                             <?php endif; ?>
-                            <?php if ( ! empty( $sender_postcode ) ) : ?>
+                            <?php if ( $show_sender_postcode && ! empty( $sender_postcode ) ) : ?>
                             <div class="component shop-postcode">
                                 <span class="content"><span class="title">کدپستی:</span> <span><?php echo esc_html($sender_postcode); ?></span></span>
                             </div>
                             <?php endif; ?>
-                            <?php if ( ! empty( $sender_phone ) ) : ?>
+                            <?php if ( $show_sender_phone && ! empty( $sender_phone ) ) : ?>
                             <div class="component shop-phone">
                                 <span class="content"><span class="title">تلفن:</span> <span><?php echo esc_html($sender_phone); ?></span></span>
                             </div>
                             <?php endif; ?>
                         </td>
                     </tr>
+                    <?php if ( $show_package_note && '' !== $package_note ) : ?>
+                        <tr class="package-note-row">
+                            <td colspan="2">
+                                <div class="package-note">
+                                    <span class="package-note-title">توضیحات مرسوله:</span>
+                                    <span><?php echo wp_kses_post( nl2br( esc_html( $package_note ) ) ); ?></span>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr>

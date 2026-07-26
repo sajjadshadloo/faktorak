@@ -4,53 +4,55 @@ Tags: invoice, shipping-label, woocommerce, proforma, thermal-print
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.6
+Stable tag: 1.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-افزونه فاکتور، برچسب پستی و رسید حرارتی برای ووکامرس با پیش‌فاکتور، فاکتور دستی و خروجی CSV/Excel.
 Printable WooCommerce invoices, shipping labels and thermal receipts with proforma invoices, manual invoicing and CSV/Excel exports.
 
-== توضیحات (Description) ==
-فاکتورک امکان چاپ فاکتور، برچسب پستی و رسید حرارتی ووکامرس را فراهم می‌کند و شامل پیش‌فاکتور اختیاری، ثبت موقعیت مکانی در نقشه هنگام تسویه‌حساب، فاکتور دستی، و خروجی CSV/Excel سفارشات و کاربران در پیشخوان وردپرس است.
-
+== Description ==
 Faktorak adds printable WooCommerce invoices, shipping labels, thermal receipts, optional proforma invoices, optional checkout map location capture, a manual invoice workflow, and orders/users CSV & Excel export inside wp-admin.
 
-== امکانات (Features) ==
-* چاپ فاکتور و برچسب پستی مناسب چاپگر؛ اندازه‌ی کاغذ نهایی در پنجره‌ی چاپ مرورگر/چاپگر انتخاب می‌شود.
-* چاپ رسید حرارتی (۸۰mm/۵۸mm) به‌صورت تکی و گروهی.
-* دو قالب فاکتور (مدرن و کلاسیک).
-* پیش‌فاکتور اختیاری (وضعیت سفارش سفارشی + تبدیل به سفارش قابل پرداخت توسط مدیر).
-* نقشه‌ی اختیاری در صفحه‌ی تسویه‌حساب برای ثبت موقعیت تحویل سفارش.
-* فرم ساخت فاکتور دستی در پیشخوان (فاکتور رسمی یا پیش‌فاکتور از محصولات انتخابی).
-* صفحه‌ی «لیست فاکتورها» با جستجو، فیلتر، حذف و کپی سریع لینک مشتری/پرداخت.
-* جستجوی AJAX محصول و مشتری با تکمیل خودکار اطلاعات مشتری در فرم فاکتور دستی.
-* ستون اقدامات سریع (فاکتور + برچسب پستی + رسید حرارتی) در لیست سفارشات، در هر دو حالت قدیمی و HPOS.
-* خروجی CSV/Excel سفارشات به‌همراه خروجی PDF گروهی فاکتور.
-* خروجی CSV/Excel کاربران با فیلتر نقش و تاریخ ثبت‌نام.
-* شورت‌کدها:
+== Features ==
+* Print-friendly invoice and shipping label; final paper size is selected in the browser/printer print dialog.
+* Thermal receipt printing with single and bulk printing.
+* Optional simple order item list with buyer, item title, quantity, unit amount, line amount and total.
+* Per-order shipping-label note for handling instructions such as fragile packages.
+* Two invoice templates (modern and classic).
+* Optional proforma invoices (custom order status + admin action to convert to payable order).
+* Optional checkout map to capture delivery location (saved in order meta).
+* Manual invoice builder in wp-admin (create official invoice or proforma from selected products).
+* Manual invoices list page (`لیست فاکتورها`) with search/filter/delete and quick customer/payment link copy.
+* AJAX product and customer search with customer autofill in manual invoice form.
+* Order list quick actions column (invoice + shipping label + thermal receipt + optional item list) in both legacy and HPOS order screens.
+* Orders export to CSV/Excel plus bulk invoice PDF output.
+* Users export to CSV/Excel with role and registration date filters.
+* Shortcodes:
   * `[faktorak_invoice_button]`
   * `[faktorak_proforma_button]`
-* رندر محلی کد QR (بدون سرویس خارجی).
-* محافظت لینک فاکتور/برچسب پستی بر اساس سطح دسترسی و توکن امنیتی.
-* دکمه‌ی پرداخت در نمای فاکتور برای فاکتورهای دستی/پیش‌فاکتورهای پرداخت‌نشده.
-* تبدیل خودکار نوع سند از پیش‌فاکتور به فاکتور رسمی پس از پرداخت.
-* امکان درج تصویر امضای فروشنده در قالب‌های فاکتور.
-* رابط کاربری یکپارچه و فونت استعداد (فونت فارسی آزاد/OFL) در تمام صفحات افزونه.
+  * `[faktorak_checkout_map]`
+* Local QR code rendering (no external QR service).
+* Capability and token based protection for invoice/shipping label/item-list links.
+* Payment button inside invoice view for unpaid manual invoices/proformas.
+* Automatic conversion of paid proforma document type to official invoice.
+* Optional seller signature image on invoice templates.
+* Unified admin UI and Estedad typography (libre/OFL Persian font) across all plugin pages.
 
-== نصب (Installation) ==
-۱. پوشه‌ی افزونه را در مسیر `wp-content/plugins/` قرار دهید.
-۲. افزونه را فعال کنید.
-۳. برای تنظیم فاکتور به منوی «فاکتورک» در پیشخوان بروید.
+== Installation ==
+1. Upload the plugin folder to `wp-content/plugins/`.
+2. Activate the plugin.
+3. Go to the Faktorak menu in wp-admin to configure invoice settings.
 
-== نحوه‌ی استفاده (Usage) ==
-* مدیر: سفارش را باز کرده و از متاباکس برای چاپ فاکتور، برچسب پستی یا رسید حرارتی استفاده کنید.
-* مدیر: از مسیر «فاکتورک > فاکتور دستی» فاکتور/پیش‌فاکتور دستی بسازید و از «لیست فاکتورها» مدیریت کنید.
-* مدیر: از اقدامات گروهی در لیست سفارشات برای چاپ دسته‌ای فاکتور، برچسب یا رسید حرارتی استفاده کنید.
-* مشتری: از دکمه‌ی شورت‌کد (یا فعال‌سازی دکمه‌ی مشتری در تنظیمات) برای مشاهده/چاپ فاکتور استفاده کنید.
-* پیش‌فاکتور: گزینه‌ی پیش‌فاکتور را برای امکان ساخت پیش‌فاکتور از سبد خرید فعال کنید.
-* پرداخت پیش‌فاکتور دستی: لینک پرداخت تولیدشده را برای مشتری ارسال کنید یا از دکمه‌ی پرداخت داخل نمای فاکتور استفاده کنید.
-* نقشه‌ی تسویه‌حساب: گزینه‌ی نقشه را برای انتخاب موقعیت تحویل توسط مشتری در صفحه‌ی تسویه‌حساب فعال کنید.
+== Usage ==
+* Admin: Open an order and use the metabox to print the invoice, shipping label or thermal receipt.
+* Admin: Enable the item list in Faktorak settings to show its print button beside the other order outputs.
+* Admin: Enter an optional shipping-label note in the Faktorak order metabox; empty notes are not printed.
+* Admin: Use `Faktorak > فاکتور دستی` to create manual invoices/proformas and manage them from `لیست فاکتورها`.
+* Admin: Use the bulk actions on the orders list to print invoices, labels or thermal receipts in one batch.
+* Customer: Use the shortcode button (or enable customer buttons in settings) to view/print invoices.
+* Proforma: Enable the proforma option to allow creating a proforma invoice from the cart.
+* Manual proforma payment: send the generated payment link to customer or use the payment button directly in invoice view.
+* Checkout map: Enable the map option and choose either automatic placement inside the classic checkout form or manual placement with `[faktorak_checkout_map]`. In shortcode mode, the map may be placed in a separate Elementor Shortcode widget on the assigned checkout page; its confirmed coordinates are synchronized with the WooCommerce checkout form before submission.
 
 == External services ==
 This plugin includes an optional “Checkout Map” feature. When it is enabled, the customer’s browser connects to the following third‑party services in order to display the map and provide address search:
@@ -63,11 +65,11 @@ This plugin includes an optional “Checkout Map” feature. When it is enabled,
 
 2) Nominatim (OpenStreetMap) (https://nominatim.openstreetmap.org/)
 
-* Used for: Address/city search in the map geocoder.
+* Used for: Address/city search in the map geocoder, and looking up an approximate address for the confirmed point so the customer can verify the location they picked. The looked-up address is only displayed; it is not stored and does not modify any checkout field.
 * Data sent: The customer’s search query text and the customer’s IP address (as part of normal HTTP requests).
 * Terms/Policies: https://operations.osmfoundation.org/policies/nominatim/, https://wiki.osmfoundation.org/wiki/Privacy_Policy
 
-The selected latitude/longitude is saved to the WooCommerce order meta (`_delivery_location`) only after the customer interacts with the map. In the admin order screen, a Google Maps link (https://www.google.com/maps) may be shown for convenience; it is only opened when an admin clicks the link.
+The selected latitude/longitude is saved to the WooCommerce order meta (`_delivery_location`) only after the customer picks a point on the map and explicitly confirms it with the "ثبت این مکان" button. In the admin order screen, a Google Maps link (https://www.google.com/maps) may be shown for convenience; it is only opened when an admin clicks the link.
 
 No other external requests are made by this plugin. The plugin does not collect or transmit any data about your site or its visitors.
 
@@ -81,6 +83,22 @@ The plugin bundles the following third‑party libraries locally (no CDN). Human
 * Estedad font — https://github.com/aminabedi68/Estedad (SIL OFL 1.1)
 
 == Changelog ==
+= 1.6.1 =
+* New: Optional simple order item list with buyer, item title, quantity, unit amount, line amount and total.
+* New: Per-order shipping-label notes for instructions such as fragile packages.
+* New: Custom manual line items can be added to manual invoices without selecting a catalog product.
+* New: Optional checkout map with address search, current-location control, draggable marker and explicit location confirmation.
+* New: Checkout map placement can be selected between automatic WooCommerce placement and manual `[faktorak_checkout_map]` shortcode placement.
+* New: Confirmed delivery coordinates are stored with the order and shown to administrators as a map link and local QR code.
+* Improved: The approximate address of the confirmed map point is displayed to customers for verification without changing checkout address fields.
+* Improved: The checkout-map shortcode synchronizes its coordinates with the WooCommerce form when placed in a separate Elementor widget.
+* Improved: Map settings are shown only while the map feature is enabled, and shortcode cards now use a consistent layout.
+* Security: Checkout latitude/longitude input is strictly validated before it is stored.
+* Fixed: Selecting or entering a signature image now automatically enables its display in classic and modern invoices.
+* Fixed: SVG signature images are supported and displayed correctly in printable invoices.
+* Fixed: Selectable print fields now support hiding all optional fields, and empty placeholders are omitted from the modern invoice.
+* Improved: The simple order item list uses a clean, minimal print layout.
+
 = 1.6 =
 * New: Optional shipping cost and custom discount fields in the manual invoice builder.
 * New: Thermal receipt template (80mm / 58mm) with single and bulk printing.

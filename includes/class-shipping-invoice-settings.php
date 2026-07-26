@@ -39,6 +39,14 @@ class Faktorak_Shipping_Invoice_Settings {
             'show_user_buttons'       => 'no',
             'enable_proforma_invoice' => 'no',
             'enable_checkout_map'     => 'no',
+            'checkout_map_display_mode' => 'automatic',
+            'enable_item_list'        => 'no',
+            // نمایش انتخابی فیلدها در چاپ فاکتور/لیبل حرارتی
+            'print_field_mode'        => 'all',
+            'print_fields_classic'    => array(),
+            'print_fields_modern'     => array(),
+            'print_fields_thermal'    => array(),
+            'print_fields_label'      => array(),
         );
 
         $this->maybe_migrate_legacy_option();
@@ -83,6 +91,9 @@ class Faktorak_Shipping_Invoice_Settings {
         add_settings_field( 'show_user_buttons', '', array( $this, 'show_user_buttons_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_proforma_invoice', '', array( $this, 'enable_proforma_invoice_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_checkout_map', '', array( $this, 'enable_checkout_map_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'checkout_map_display_mode', '', array( $this, 'checkout_map_display_mode_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'enable_item_list', '', array( $this, 'enable_item_list_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'print_fields', '', array( $this, 'print_fields_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
     }
 
     public function sanitize_settings( $input ) {
@@ -112,6 +123,24 @@ class Faktorak_Shipping_Invoice_Settings {
         $s['show_user_buttons']       = isset( $input['show_user_buttons'] ) ? 'yes' : 'no';
         $s['enable_proforma_invoice'] = isset( $input['enable_proforma_invoice'] ) ? 'yes' : 'no';
         $s['enable_checkout_map']     = isset( $input['enable_checkout_map'] ) ? 'yes' : 'no';
+        $map_display_mode             = sanitize_key( $input['checkout_map_display_mode'] ?? 'automatic' );
+        $s['checkout_map_display_mode'] = in_array( $map_display_mode, array( 'automatic', 'shortcode' ), true )
+            ? $map_display_mode
+            : 'automatic';
+        $s['enable_item_list']        = isset( $input['enable_item_list'] ) ? 'yes' : 'no';
+
+        // ✅ نمایش انتخابی فیلدها در چاپ (فاکتور کلاسیک/مدرن/حرارتی/برچسب پستی)
+        $print_field_mode      = sanitize_key( $input['print_field_mode'] ?? 'all' );
+        $s['print_field_mode'] = in_array( $print_field_mode, array( 'all', 'selected' ), true ) ? $print_field_mode : 'all';
+
+        foreach ( array( 'classic', 'modern', 'thermal', 'label' ) as $tpl_key ) {
+            $option_key = 'print_fields_' . $tpl_key;
+            $allowed    = array_keys( faktorak_get_print_template_fields( $tpl_key ) );
+            $submitted  = isset( $input[ $option_key ] ) ? (array) $input[ $option_key ] : array();
+            $submitted  = array_map( 'sanitize_key', wp_unslash( $submitted ) );
+            $s[ $option_key ] = array_values( array_intersect( $allowed, $submitted ) );
+        }
+
         return $s;
     }
 
@@ -173,11 +202,13 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <label class="fak-field"><span class="fak-field-label">تلفن فرستنده</span><?php $this->sender_phone_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">ایمیل فرستنده</span><?php $this->sender_email_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">وب‌سایت فرستنده</span><?php $this->sender_url_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">یادداشت مدیر برای فاکتور مدرن</span><?php $this->admin_note_html(); ?></label>
+                                <label class="fak-field"><span class="fak-field-label">یادداشت فروشنده</span><?php $this->admin_note_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">قالب فاکتور</span><?php $this->invoice_template_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">تصویر امضا/مهر</span><?php $this->signature_url_html(); ?></label>
                             </div>
                         </div>
+
+                        <?php $this->print_fields_html(); ?>
                     </div>
 
                     <div class="fak-side-col">
@@ -188,12 +219,14 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <?php $this->show_user_buttons_html(); ?>
                                 <?php $this->enable_proforma_invoice_html(); ?>
                                 <?php $this->enable_checkout_map_html(); ?>
+                                <?php $this->checkout_map_display_mode_html(); ?>
+                                <?php $this->enable_item_list_html(); ?>
                             </div>
                         </div>
 
                         <div class="fak-card fak-settings-card">
                             <h2 class="fak-card-title">شورت‌کدهای آماده</h2>
-                            <p class="fak-section-note">همین دو شورت‌کد را کپی کنید</p>
+                            <p class="fak-section-note">شورت‌کد موردنظر را کپی کنید</p>
 
                             <div class="fak-row fak-shortcodes-grid">
                                 <div class="fak-card fak-shortcode-card">
@@ -216,6 +249,17 @@ class Faktorak_Shipping_Invoice_Settings {
                                         <button type="button" class="button fak-copy-btn fak-copy-btn--inline" data-target="#fak-sc-proforma">کپی</button>
                                     </div>
                                     <input id="fak-sc-proforma" type="text" readonly class="fak-input" value='[faktorak_proforma_button]' />
+                                </div>
+
+                                <div class="fak-card fak-shortcode-card">
+                                    <div class="fak-shortcode-head">
+                                        <div>
+                                            <div class="fak-shortcode-title">نقشهٔ تسویه‌حساب</div>
+                                            <div class="fak-shortcode-desc">پس از انتخاب حالت «نمایش با شورت‌کد»، آن را در صفحهٔ تسویه‌حساب یا ویجت شورت‌کد المنتور قرار دهید.</div>
+                                        </div>
+                                        <button type="button" class="button fak-copy-btn fak-copy-btn--inline" data-target="#fak-sc-map">کپی</button>
+                                    </div>
+                                    <input id="fak-sc-map" type="text" readonly class="fak-input" value='[faktorak_checkout_map]' />
                                 </div>
                             </div>
                         </div>
@@ -258,7 +302,7 @@ class Faktorak_Shipping_Invoice_Settings {
     public function sender_phone_html()    { echo '<input type="text"  name="' . esc_attr( self::OPTION_NAME . '[sender_phone]' ) . '"   value="' . esc_attr( $this->get_setting( 'sender_phone' ) ) . '" class="regular-text" />'; }
     public function sender_email_html()    { echo '<input type="email" name="' . esc_attr( self::OPTION_NAME . '[sender_email]' ) . '"   value="' . esc_attr( $this->get_setting( 'sender_email' ) ) . '" class="regular-text" />'; }
     public function sender_url_html()      { echo '<input type="url"   name="' . esc_attr( self::OPTION_NAME . '[sender_url]' ) . '"     value="' . esc_attr( $this->get_setting( 'sender_url' ) ) . '" class="regular-text" />'; }
-    public function admin_note_html()      { echo '<textarea rows="4" name="' . esc_attr( self::OPTION_NAME . '[admin_note]' ) . '" class="large-text">' . esc_textarea( $this->get_setting( 'admin_note' ) ) . '</textarea><p class="description">این متن در بخش «یادداشت فروشنده» قالب مدرن نمایش داده می‌شود.</p>'; }
+    public function admin_note_html()      { echo '<textarea rows="4" name="' . esc_attr( self::OPTION_NAME . '[admin_note]' ) . '" class="large-text">' . esc_textarea( $this->get_setting( 'admin_note' ) ) . '</textarea><p class="description">در صورت فعال بودن «یادداشت‌ها»، این متن در فاکتور کلاسیک، مدرن و رسید حرارتی نمایش داده می‌شود.</p>'; }
 
     public function invoice_template_html() {
         // نگه‌داشت سازگاری با مقدار قدیمی template-1
@@ -290,7 +334,92 @@ class Faktorak_Shipping_Invoice_Settings {
     public function enable_signature_html()        { $this->render_switch('enable_signature',        'نمایش امضا در فاکتور'); }
     public function show_user_buttons_html()       { $this->render_switch('show_user_buttons',       'نمایش دکمه فاکتور در حساب کاربری مشتری'); }
     public function enable_proforma_invoice_html() { $this->render_switch('enable_proforma_invoice', 'نمایش خودکار دکمه «پیش‌فاکتور» در سبد خرید'); }
-    public function enable_checkout_map_html()     { $this->render_switch('enable_checkout_map',     'نمایش نقشه در صفحه تسویه‌حساب'); }
+    public function enable_checkout_map_html()     { $this->render_switch('enable_checkout_map',     'فعال‌سازی نقشه در صفحه تسویه‌حساب'); }
+    public function enable_item_list_html()        { $this->render_switch('enable_item_list',        'فعال‌سازی لیست اقلام سفارش'); }
+
+    public function checkout_map_display_mode_html() {
+        $current = $this->get_setting( 'checkout_map_display_mode' );
+        if ( ! in_array( $current, array( 'automatic', 'shortcode' ), true ) ) {
+            $current = 'automatic';
+        }
+        ?>
+        <div id="fak-checkout-map-display-mode" class="fak-map-display-mode" <?php echo ( 'yes' === $this->get_setting( 'enable_checkout_map' ) ) ? '' : 'hidden'; ?>>
+            <strong class="fak-map-display-mode__title">نحوه نمایش نقشه</strong>
+            <div class="fak-choice-group" role="radiogroup" aria-label="نحوه نمایش نقشه تسویه‌حساب">
+                <label>
+                    <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[checkout_map_display_mode]' ); ?>" value="automatic" <?php checked( $current, 'automatic' ); ?>>
+                    <span>نمایش خودکار داخل فرم تسویه‌حساب</span>
+                </label>
+                <label>
+                    <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[checkout_map_display_mode]' ); ?>" value="shortcode" <?php checked( $current, 'shortcode' ); ?>>
+                    <span>نمایش دستی با شورت‌کد</span>
+                </label>
+            </div>
+            <p class="description">در حالت شورت‌کد، نقشه خودکار نمایش داده نمی‌شود و محل آن را با <code>[faktorak_checkout_map]</code> تعیین می‌کنید.</p>
+        </div>
+        <?php
+    }
+
+    public function print_fields_html() {
+        $mode = $this->get_setting( 'print_field_mode' );
+        if ( ! in_array( $mode, array( 'all', 'selected' ), true ) ) {
+            $mode = 'all';
+        }
+
+        $templates = array(
+            'classic' => 'فاکتور کلاسیک',
+            'modern'  => 'فاکتور مدرن',
+            'thermal' => 'رسید حرارتی',
+            'label'   => 'برچسب پستی',
+        );
+        ?>
+        <div class="fak-fields-card fak-print-fields" id="faktorak-print-fields">
+            <div class="fak-fields-head">
+                <div>
+                    <strong>موارد قابل نمایش در خروجی‌های چاپی</strong>
+                    <span>روی «همه موارد» همه ستون‌ها/اطلاعات مثل قبل نمایش داده می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده در هر قالب چاپ می‌شوند.</span>
+                    <span>موارد ضروری مانند شماره سند، نام کالا، تعداد و مبلغ نهایی همیشه نمایش داده می‌شوند.</span>
+                </div>
+                <div class="fak-choice-group" role="radiogroup" aria-label="نوع فیلدهای چاپ">
+                    <label><input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[print_field_mode]' ); ?>" value="all" <?php checked( $mode, 'all' ); ?>> همه موارد</label>
+                    <label><input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[print_field_mode]' ); ?>" value="selected" <?php checked( $mode, 'selected' ); ?>> انتخابی</label>
+                </div>
+            </div>
+
+            <div class="fak-print-fields-tabs" id="faktorak-print-fields-tabs">
+                <?php $first = true; ?>
+                <?php foreach ( $templates as $tpl_key => $tpl_label ) : ?>
+                    <button type="button" class="fak-print-fields-tab<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>"><?php echo esc_html( $tpl_label ); ?></button>
+                    <?php $first = false; ?>
+                <?php endforeach; ?>
+            </div>
+
+            <?php
+            $first = true;
+            foreach ( $templates as $tpl_key => $tpl_label ) :
+                $fields         = function_exists( 'faktorak_get_print_template_fields' ) ? faktorak_get_print_template_fields( $tpl_key ) : array();
+                $selected_key   = 'print_fields_' . $tpl_key;
+                $selected_saved = (array) $this->get_setting( $selected_key );
+                ?>
+                <div class="fak-field-grid fak-print-fields-panel<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" aria-disabled="<?php echo ( 'selected' === $mode ) ? 'false' : 'true'; ?>">
+                    <div class="fak-print-fields-actions">
+                        <button type="button" class="button button-small" data-fields-action="all" <?php disabled( 'selected' !== $mode ); ?>>انتخاب همه</button>
+                        <button type="button" class="button button-small" data-fields-action="none" <?php disabled( 'selected' !== $mode ); ?>>لغو انتخاب همه</button>
+                    </div>
+                    <?php foreach ( $fields as $field_key => $field_label ) :
+                        $is_checked = ( 'selected' === $mode ) ? in_array( $field_key, $selected_saved, true ) : true;
+                        ?>
+                        <label class="fak-field-chip">
+                            <input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME . '[' . $selected_key . '][]' ); ?>" value="<?php echo esc_attr( $field_key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( 'selected' !== $mode ); ?>>
+                            <span><?php echo esc_html( $field_label ); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+                <?php $first = false; ?>
+            <?php endforeach; ?>
+        </div>
+        <?php
+    }
 
     private function render_switch($key, $label){
         $id   = 'fak_' . $key;
