@@ -20,6 +20,9 @@ $is_proforma  = ( isset($_GET['is_proforma']) && 'true' === sanitize_key( wp_uns
 if ( ! $is_proforma ) {
     $is_proforma = $order->has_status( 'proforma-invoice' ) || 'proforma' === $order->get_meta( '_faktorak_doc_type' );
 }
+// این قالب همیشه سند «عادی» است؛ حتی اگر doc_type سفارش رسمی باشد (مثلاً وقتی
+// دکمهٔ «مشاهده فاکتور» با print_template=regular باز شده). پس عنوان هم نباید
+// «فاکتور رسمی» شود، وگرنه سندی که فیلدهای مالیاتی ندارد خودش را رسمی معرفی می‌کند.
 $invoice_title = $is_proforma ? 'پیش فاکتور' : 'فاکتور';
 
 // تنظیمات
@@ -61,25 +64,32 @@ if ( ! $order->is_paid() ) {
     $payment_url = faktorak_get_order_payment_url( $order_id, $context ? $context : 'frontend' );
 }
 
-// ستون مالیات؟
-$show_tax_column = floatval($order->get_total_tax()) > 0 && faktorak_field_visible( 'classic', 'tax' );
+// مالیات ووکامرس و مالیات دستی فاکتورک.
+$manual_tax_total = (float) $order->get_meta( '_faktorak_manual_tax_amount' );
+$tax_total        = (float) $order->get_total_tax() + $manual_tax_total;
 
 // اقلام
 $items = $order->get_items();
 
 // نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
-$show_product_id      = faktorak_field_visible( 'classic', 'product_id' );
-$show_product_name    = faktorak_field_visible( 'classic', 'product_name' );
-$show_price_col       = faktorak_field_visible( 'classic', 'price' );
-$show_quantity_col    = faktorak_field_visible( 'classic', 'quantity' );
-$show_total_amount_col = faktorak_field_visible( 'classic', 'total_amount' );
+//
+// این قالب فقط فاکتور عادی است، پس تمام فیلدها از مجموعهٔ «classic» خوانده
+// می‌شوند. فاکتور رسمی قالب اختصاصی خودش (invoice-template-official.php) را
+// دارد و فیلدهای مالیاتی/هویتی فقط همان‌جا رندر می‌شوند.
+$show_product_id         = faktorak_field_visible( 'classic', 'product_id' );
+$show_product_name       = faktorak_field_visible( 'classic', 'product_name' );
+$show_price_col          = faktorak_field_visible( 'classic', 'price' );
+$show_quantity_col       = faktorak_field_visible( 'classic', 'quantity' );
+$show_total_amount_col   = faktorak_field_visible( 'classic', 'total_amount' );
 $show_recipient_postcode = faktorak_field_visible( 'classic', 'recipient_postcode' );
 $show_recipient_phone    = faktorak_field_visible( 'classic', 'recipient_phone' );
-$show_discount_row     = faktorak_field_visible( 'classic', 'discount' );
-$show_fees_rows        = faktorak_field_visible( 'classic', 'fees' );
-$show_shipping_row     = faktorak_field_visible( 'classic', 'shipping' );
-$show_notes            = faktorak_field_visible( 'classic', 'notes' );
-$show_signature        = faktorak_field_visible( 'classic', 'signature' );
+$show_discount_row       = faktorak_field_visible( 'classic', 'discount' );
+$show_fees_rows          = faktorak_field_visible( 'classic', 'fees' );
+$show_shipping_row       = faktorak_field_visible( 'classic', 'shipping' );
+$show_notes              = faktorak_field_visible( 'classic', 'notes' );
+$show_signature          = faktorak_field_visible( 'classic', 'signature' );
+$show_tax_column         = (float) $order->get_total_tax() > 0 && faktorak_field_visible( 'classic', 'tax' );
+$show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 'tax' );
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -178,8 +188,8 @@ $show_signature        = faktorak_field_visible( 'classic', 'signature' );
           $product_id   = $item->get_product_id();
           $quantity     = $item->get_quantity();
 
-          // نمایش قیمت «محصول» به صورت واحد (از خود محصول) — مثل قبل
-          $price        = $product ? wc_price($product->get_price()) : wc_price( $quantity > 0 ? (float) $item->get_total() / $quantity : (float) $item->get_total() );
+          // قیمت ثبت‌شده روی خود سفارش؛ برای قیمت سفارشی فاکتور دستی نیز صحیح است.
+          $price        = wc_price( $quantity > 0 ? (float) $item->get_subtotal() / $quantity : (float) $item->get_subtotal() );
 
           // مالیات و جمع خط
           $tax_value    = floatval($item->get_total_tax());
@@ -233,16 +243,17 @@ $show_signature        = faktorak_field_visible( 'classic', 'signature' );
         <?php endif; ?>
         <?php if ( $show_fees_rows ) : ?>
           <?php foreach ( $order->get_fees() as $fee_item ): ?>
+            <?php if ( 'yes' === $fee_item->get_meta( '_faktorak_manual_tax' ) ) { continue; } ?>
             <tr>
               <th class="fee"><?php echo esc_html( $fee_item->get_name() ); ?></th>
               <td class="fee"><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total() ) ); ?></td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>
-        <?php if ( $show_tax_column ): ?>
+        <?php if ( $show_tax_row ): ?>
           <tr>
             <th class="tax">مالیات</th>
-            <td class="tax"><?php echo wp_kses_post( wc_price( $order->get_total_tax() ) ); ?></td>
+            <td class="tax"><?php echo wp_kses_post( wc_price( $tax_total ) ); ?></td>
           </tr>
         <?php endif; ?>
         <?php if ( $show_shipping_row ) : ?>

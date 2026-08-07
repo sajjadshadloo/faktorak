@@ -61,11 +61,12 @@ jQuery(function ($) {
   function resetAsProductRow($row) {
     $row.removeClass("is-custom-item");
     $row.find(".faktorak-item-type").val("product");
-    $row.find(".faktorak-product-search").val("").prop("readonly", false).attr("placeholder", "نام یا شناسه...");
+    $row.find(".faktorak-product-search").val("").prop("readonly", false).attr("placeholder", "جستجوی محصول سایت…");
     $row.find(".faktorak-product-name").val("محصول سایت");
     $row.find(".faktorak-product-sku").val("");
-    $row.find(".faktorak-product-price").val("").prop("readonly", true).attr("placeholder", "");
+    $row.find(".faktorak-product-price").val("").prop("readonly", false).attr("placeholder", "قیمت واحد");
     $row.find(".faktorak-custom-item-name").val("");
+    $row.find(".faktorak-item-type-label").text("محصول سایت");
   }
 
   function resetAsCustomRow($row) {
@@ -77,6 +78,7 @@ jQuery(function ($) {
     $row.find(".faktorak-product-sku").val("سفارشی");
     $row.find(".faktorak-product-price").val("").prop("readonly", false).attr("placeholder", "مبلغ واحد");
     $row.find(".faktorak-custom-item-name").val("");
+    $row.find(".faktorak-item-type-label").text("آیتم سفارشی");
   }
 
   function renderProductResults($row, items) {
@@ -89,8 +91,9 @@ jQuery(function ($) {
     const html = items
       .map(function (item) {
         const sku = item.sku || "";
-        const price = normalizePrice(item.price_html || "");
-        const priceForView = price || "نامشخص";
+        const price = String(item.price_raw || "");
+        const priceLabel = normalizePrice(item.price_html || "");
+        const priceForView = priceLabel || price || "نامشخص";
         return (
           '<div class="faktorak-search-item" data-kind="product" data-id="' +
           esc(String(item.id)) +
@@ -172,7 +175,9 @@ jQuery(function ($) {
     $row.find(".faktorak-product-name").val(name);
     $row.find(".faktorak-product-sku").val(sku === "-" ? "" : sku);
     $row.find(".faktorak-product-price").val(price === "-" ? "" : price);
+    $row.find(".faktorak-item-type-label").text("محصول سایت");
     hideResult($row.find(".faktorak-search-results"));
+    updateTotals();
   });
 
   function addItemRow() {
@@ -183,6 +188,7 @@ jQuery(function ($) {
     resetAsProductRow($clone);
     hideResult($clone.find(".faktorak-search-results"));
     $itemsBody.append($clone);
+    updateTotals();
   }
 
   function addCustomItemRow() {
@@ -193,6 +199,7 @@ jQuery(function ($) {
     resetAsCustomRow($clone);
     hideResult($clone.find(".faktorak-search-results"));
     $itemsBody.append($clone);
+    updateTotals();
   }
 
   $addItemBtn.on("click", function (e) {
@@ -214,15 +221,16 @@ jQuery(function ($) {
       $rows.first().find(".faktorak-product-search").val("");
       $rows.first().find('input[name="quantity[]"]').val("1");
       hideResult($rows.first().find(".faktorak-search-results"));
+      updateTotals();
       return;
     }
     $(this).closest(".faktorak-item-row").remove();
+    updateTotals();
   });
 
   // تبدیل ارقام فارسی/عربی قیمت آیتم سفارشی به لاتین (هم‌راستا با نرمال‌سازی سمت سرور)
   $itemsBody.on("input", ".faktorak-product-price", function () {
     const $input = $(this);
-    if ($input.prop("readonly")) return;
     const normalized = String($input.val() || "")
       .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
       .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
@@ -231,6 +239,7 @@ jQuery(function ($) {
     if (normalized !== $input.val()) {
       $input.val(normalized);
     }
+    updateTotals();
   });
 
   $itemsBody.on("click", ".faktorak-qty-plus, .faktorak-qty-minus", function (e) {
@@ -242,6 +251,7 @@ jQuery(function ($) {
     qty = $btn.hasClass("faktorak-qty-plus") ? qty + 1 : qty - 1;
     if (qty < 1) qty = 1;
     $input.val(String(qty));
+    updateTotals();
   });
 
   $itemsBody.on("input change", 'input[name="quantity[]"]', function () {
@@ -249,7 +259,71 @@ jQuery(function ($) {
     let qty = parseInt($input.val(), 10);
     if (isNaN(qty) || qty < 1) qty = 1;
     $input.val(String(qty));
+    updateTotals();
   });
+
+  function numericValue(value) {
+    const normalized = String(value || "")
+      .replace(/[۰-۹]/g, function (d) { return String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)); })
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .replace(/٫/g, ".")
+      .replace(/[٬،,\s]/g, "")
+      .replace(/[^\d.-]/g, "");
+    const number = parseFloat(normalized);
+    return Number.isFinite(number) ? number : 0;
+  }
+
+  function formatAmount(value) {
+    return Math.max(0, Math.round(Number(value) || 0)).toLocaleString("en-US");
+  }
+
+  function updateTotals() {
+    let subtotal = 0;
+    $itemsBody.find(".faktorak-item-row").each(function () {
+      const $row = $(this);
+      const unitPrice = numericValue($row.find(".faktorak-product-price").val());
+      const quantity = Math.max(1, parseInt($row.find('input[name="quantity[]"]').val(), 10) || 1);
+      const lineTotal = unitPrice * quantity;
+      subtotal += lineTotal;
+      $row.find(".faktorak-line-total")
+        .attr("data-value", String(lineTotal))
+        .text(formatAmount(lineTotal));
+    });
+
+    const shipping = numericValue($('[name="shipping_cost"]').val());
+    const discountValue = numericValue($('[name="discount_value"]').val());
+    const discountType = $('[name="discount_type"]').val();
+    let discount = discountType === "percent"
+      ? subtotal * Math.min(100, discountValue) / 100
+      : discountValue;
+    discount = Math.min(subtotal, Math.max(0, discount));
+
+    const taxBase = Math.max(0, subtotal - discount);
+    const taxValue = numericValue($('[name="tax_value"]').val());
+    const taxType = $('[name="tax_type"]').val();
+    const tax = taxType === "percent"
+      ? taxBase * Math.max(0, taxValue) / 100
+      : Math.max(0, taxValue);
+    const finalTotal = Math.max(0, taxBase + shipping + tax);
+
+    $('[data-faktorak-total="subtotal"]').text(formatAmount(subtotal));
+    $('[data-faktorak-total="shipping"]').text(formatAmount(shipping));
+    $('[data-faktorak-total="discount"]').text(discount ? "−" + formatAmount(discount) : formatAmount(0));
+    $('[data-faktorak-total="tax"]').text(formatAmount(tax));
+    $('[data-faktorak-total="final"]').text(formatAmount(finalTotal));
+  }
+
+  $(document).on(
+    "input change",
+    '[name="shipping_cost"], [name="discount_type"], [name="discount_value"], [name="tax_type"], [name="tax_value"]',
+    updateTotals
+  );
+
+  $("#faktorak-doc-type").on("change", function () {
+    $(".faktorak-official-buyer-fields").prop("hidden", $(this).val() !== "official");
+  }).trigger("change");
+
+  updateTotals();
 
   function renderCustomerResults(items) {
     if (!items || !items.length) {

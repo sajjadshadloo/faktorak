@@ -392,7 +392,7 @@ class Faktorak_Order_Export {
             'subtotal'           => wc_format_decimal( $order->get_subtotal(), 0 ),
             'discount_total'     => wc_format_decimal( $order->get_discount_total(), 0 ),
             'shipping_total'     => wc_format_decimal( $order->get_shipping_total(), 0 ),
-            'tax_total'          => wc_format_decimal( $order->get_total_tax(), 0 ),
+            'tax_total'          => wc_format_decimal( (float) $order->get_total_tax() + (float) $order->get_meta( '_faktorak_manual_tax_amount' ), 0 ),
             'total'              => wc_format_decimal( $order->get_total(), 0 ),
             'currency'           => $order->get_currency(),
             'customer_note'      => $order->get_customer_note(),
@@ -540,6 +540,7 @@ class Faktorak_Order_Export {
         $store_address = $settings ? $settings->get_setting( 'sender_address' ) : '';
         $store_phone = $settings ? $settings->get_setting( 'sender_phone' ) : '';
         $data = self::get_order_export_data( $order );
+        $tax_total = (float) $order->get_total_tax() + (float) $order->get_meta( '_faktorak_manual_tax_amount' );
         $show = function( $key ) use ( $fields ) { return in_array( $key, $fields, true ); };
         ob_start();
         ?>
@@ -591,9 +592,12 @@ class Faktorak_Order_Export {
             <div class="totals">
                 <?php if ( $show( 'subtotal' ) ) : ?><div class="row"><span>جمع جزء</span><span><?php echo wp_kses_post( wc_price( $order->get_subtotal(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
                 <?php if ( $show( 'discount_total' ) ) : ?><div class="row"><span>تخفیف</span><span><?php echo wp_kses_post( wc_price( $order->get_discount_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
-                <?php foreach ( $order->get_fees() as $fee_item ) : ?><div class="row"><span><?php echo esc_html( $fee_item->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endforeach; ?>
+                <?php foreach ( $order->get_fees() as $fee_item ) : ?>
+                    <?php if ( 'yes' === $fee_item->get_meta( '_faktorak_manual_tax' ) ) { continue; } ?>
+                    <div class="row"><span><?php echo esc_html( $fee_item->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div>
+                <?php endforeach; ?>
                 <?php if ( $show( 'shipping_total' ) ) : ?><div class="row"><span>ارسال</span><span><?php echo wp_kses_post( wc_price( $order->get_shipping_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
-                <?php if ( $show( 'tax_total' ) ) : ?><div class="row"><span>مالیات</span><span><?php echo wp_kses_post( wc_price( $order->get_total_tax(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
+                <?php if ( $show( 'tax_total' ) ) : ?><div class="row"><span>مالیات</span><span><?php echo wp_kses_post( wc_price( $tax_total, array( 'currency' => $order->get_currency() ) ) ); ?></span></div><?php endif; ?>
                 <div class="row final"><span>مبلغ نهایی</span><span><?php echo wp_kses_post( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></span></div>
             </div>
             <?php if ( $show( 'customer_note' ) && $data['customer_note'] ) : ?><div class="note-box"><strong>یادداشت مشتری</strong><br><?php echo esc_html( $data['customer_note'] ); ?></div><?php endif; ?>

@@ -4,7 +4,7 @@ Tags: invoice, shipping-label, woocommerce, proforma, thermal-print
 Requires at least: 5.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.6.1
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,7 +82,29 @@ The plugin bundles the following third‑party libraries locally (no CDN). Human
 * QRCode.js — https://github.com/davidshimjs/qrcodejs (MIT)
 * Estedad font — https://github.com/aminabedi68/Estedad (SIL OFL 1.1)
 
+== Upgrade Notice ==
+= 1.6.1 =
+مهم‌ترین تغییرات این نسخه:
+
+* افزودن لیست اقلام سفارش
+* امکان تعیین دستی فیلدهای فاکتور، برچسب پستی و لیبل حرارتی
+* افزودن توضیحات اختصاصی روی برچسب پستی
+* انتخاب اطلاعات قابل‌نمایش در خروجی‌های چاپی
+* افزودن نقشه انتخاب لوکیشن در صفحه تسویه‌حساب
+* امکان نمایش خودکار نقشه یا استفاده از شورت‌کد
+* سازگاری نقشه با المنتور
+* ذخیره و نمایش لوکیشن مشتری در سفارش
+* بهبود آپلود و نمایش امضا و پشتیبانی از SVG
+* بهبود رابط کاربری تنظیمات و شورت‌کدها
+
 == Changelog ==
+= 1.7.0 =
+* بازطراحی کامل ظاهر صفحات مدیریت افزونه
+* بهینه‌سازی و روان‌سازی خروجی‌های سفارشات
+* افزودن قابلیت صدور فاکتور رسمی (مالیاتی)
+* بهبود و ساده‌سازی روند ثبت فاکتور دستی
+* رفع اشکالات گزارش‌شده توسط کاربران
+
 = 1.6.1 =
 * New: Optional simple order item list with buyer, item title, quantity, unit amount, line amount and total.
 * New: Per-order shipping-label notes for instructions such as fragile packages.

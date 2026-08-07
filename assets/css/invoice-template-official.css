@@ -1,0 +1,576 @@
+/* عمداً @page تعریف نشده — دقیقاً مثل فاکتور ساده. با margin/size دستی،
+   مرورگر محتوا را کوچک می‌کرد؛ تنظیمات پیش‌فرض چاپ خروجی استاندارد می‌دهد. */
+
+* {
+  box-sizing: border-box;
+}
+
+body.faktorak-official-page {
+  --official-navy: #153677;
+  --official-blue: #2563a7;
+  --official-soft: #edf4ff;
+  --official-border: #c8d5e6;
+  --official-text: #142033;
+  --official-muted: #667085;
+  margin: 0;
+  background: #fff;
+  color: var(--official-text);
+  font-family: "Estedad", Tahoma, sans-serif;
+  /* هم‌اندازهٔ فاکتور ساده؛ چاپ همین مقدار را به ارث می‌برد. */
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.fak-official-toolbar {
+  display: flex;
+  width: min(calc(100% - 32px), 210mm);
+  margin: 18px auto 10px;
+  gap: 8px;
+  justify-content: center;
+}
+
+.fak-official-button {
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid #b6c5d9;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--official-navy);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fak-official-button.primary {
+  border-color: var(--official-navy);
+  background: var(--official-navy);
+  color: #fff;
+}
+
+.fak-official-sheet {
+  position: relative;
+  width: min(calc(100% - 32px), 210mm);
+  margin: 0 auto 24px;
+  padding: 10mm;
+  overflow: hidden;
+  /* بدون بوردر و سایه: برگه روی زمینهٔ سفید است و قاب لازم ندارد.
+     فقط نوار سرمه‌ایِ بالا که جزو طراحی سند است باقی می‌ماند.
+     min-height هم برداشته شد تا ته برگه فضای خالی نیفتد. */
+  border-top: 5px solid var(--official-navy);
+  background: #fff;
+}
+
+.fak-official-sheet::before {
+  position: absolute;
+  z-index: 0;
+  top: -28mm;
+  left: -24mm;
+  width: 65mm;
+  height: 65mm;
+  border: 14mm solid rgba(37, 99, 167, 0.045);
+  border-radius: 50%;
+  content: "";
+}
+
+.fak-official-sheet > * {
+  position: relative;
+  z-index: 1;
+}
+
+.fak-official-header {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  align-items: center;
+  gap: 7mm;
+  padding-bottom: 7mm;
+  border-bottom: 2px solid var(--official-navy);
+}
+
+.fak-official-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.fak-official-logo {
+  width: 17mm;
+  height: 17mm;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.fak-official-kicker {
+  margin-bottom: 2px;
+  color: var(--official-blue);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.fak-official-brand h1 {
+  margin: 0;
+  color: var(--official-navy);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.fak-official-muted {
+  color: var(--official-muted);
+  font-size: 10px;
+}
+
+.fak-official-title {
+  text-align: center;
+}
+
+.fak-official-title span,
+.fak-official-title strong {
+  display: block;
+}
+
+.fak-official-title span {
+  color: var(--official-navy);
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.fak-official-title strong {
+  margin-top: 3px;
+  color: var(--official-muted);
+  font-size: 11px;
+}
+
+.fak-official-document-meta {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--official-border);
+  border-radius: 8px;
+}
+
+.fak-official-document-meta > div {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.fak-official-document-meta > div + div {
+  border-top: 1px solid #dbe4ef;
+}
+
+.fak-official-document-meta dt,
+.fak-official-document-meta dd {
+  margin: 0;
+  padding: 4px 7px;
+  font-size: 9.5px;
+}
+
+.fak-official-document-meta dt {
+  background: #f5f8fc;
+  color: var(--official-muted);
+}
+
+.fak-official-document-meta dd {
+  color: var(--official-text);
+  font-weight: 700;
+}
+
+.fak-official-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin-top: 6mm;
+}
+
+.fak-official-party {
+  overflow: hidden;
+  border: 1px solid var(--official-border);
+  border-radius: 9px;
+}
+
+.fak-official-party h2,
+.fak-official-section-title h2 {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 7px;
+  color: var(--official-navy);
+  font-size: 12px;
+}
+
+.fak-official-party h2 {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--official-border);
+  background: var(--official-soft);
+}
+
+.fak-official-party h2 span,
+.fak-official-section-title h2 span {
+  display: inline-grid;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--official-navy);
+  color: #fff;
+  font-size: 10px;
+  place-items: center;
+}
+
+.fak-official-party-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 3px 9px 7px;
+}
+
+.fak-official-party-grid > div {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 4px;
+  border-bottom: 1px dashed #dbe4ef;
+  direction: rtl;
+  text-align: right;
+}
+
+.fak-official-party-grid > div.wide {
+  grid-column: 1 / -1;
+}
+
+.fak-official-party-grid small,
+.fak-official-party-grid strong {
+  display: inline;
+}
+
+.fak-official-party-grid small {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--official-muted);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.fak-official-party-grid strong {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ایمیل در یک ستونِ نصفه جا نمی‌شد و وسطِ کلمه می‌شکست؛ مثل «نشانی» کل
+   عرض ردیف را می‌گیرد و دیگر دوخطه نمی‌شود. */
+.fak-official-party-grid > div.email {
+  grid-column: 1 / -1;
+}
+
+.fak-official-party-grid > div.email strong {
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.fak-official-items {
+  margin-top: 6mm;
+}
+
+.fak-official-section-title {
+  display: flex;
+  margin-bottom: 7px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fak-official-section-title > div {
+  color: var(--official-muted);
+  font-size: 9px;
+}
+
+.fak-official-table-wrap {
+  overflow: hidden;
+  border: 1px solid var(--official-border);
+  border-radius: 8px;
+}
+
+.fak-official-items table,
+.fak-official-totals {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fak-official-items table {
+  table-layout: fixed;
+}
+
+.fak-official-items th,
+.fak-official-items td {
+  padding: 7px 6px;
+  border-left: 1px solid #dbe4ef;
+  border-bottom: 1px solid #dbe4ef;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 9px;
+}
+
+.fak-official-items th:last-child,
+.fak-official-items td:last-child {
+  border-left: 0;
+}
+
+.fak-official-items tr:last-child td {
+  border-bottom: 0;
+}
+
+.fak-official-items th {
+  background: var(--official-navy);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fak-official-items tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+.fak-official-items .row-number {
+  width: 4%;
+}
+
+.fak-official-items th:nth-child(2) {
+  width: 40%;
+}
+
+.fak-official-items th:nth-child(3) {
+  width: 8%;
+}
+
+.fak-official-items td.description {
+  color: var(--official-text);
+  font-weight: 600;
+  text-align: right;
+}
+
+.fak-official-totals td .woocommerce-Price-amount {
+  white-space: nowrap;
+}
+
+.fak-official-summary {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  align-items: start;
+  gap: 6mm;
+  margin-top: 6mm;
+}
+
+.fak-official-order-details {
+  min-height: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--official-border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.fak-official-order-details h2,
+.fak-official-notes h2 {
+  margin: 0 0 7px;
+  color: var(--official-navy);
+  font-size: 11px;
+}
+
+.fak-official-order-details dl {
+  margin: 0;
+}
+
+.fak-official-order-details dl > div {
+  display: flex;
+  padding: 3px 0;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px dashed #d6e0eb;
+  font-size: 9.5px;
+}
+
+.fak-official-order-details dl > div:last-child {
+  border-bottom: 0;
+}
+
+.fak-official-order-details dt {
+  color: var(--official-muted);
+}
+
+.fak-official-order-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fak-official-totals {
+  overflow: hidden;
+  border: 1px solid var(--official-border);
+  border-radius: 8px;
+  border-spacing: 0;
+  border-collapse: separate;
+}
+
+.fak-official-totals th,
+.fak-official-totals td {
+  padding: 6px 9px;
+  border-bottom: 1px solid #dbe4ef;
+  font-size: 9.5px;
+}
+
+.fak-official-totals tr:last-child th,
+.fak-official-totals tr:last-child td {
+  border-bottom: 0;
+}
+
+.fak-official-totals th {
+  background: #f8fafc;
+  color: #475467;
+  text-align: right;
+  font-weight: 600;
+}
+
+.fak-official-totals td {
+  text-align: left;
+  font-weight: 700;
+}
+
+.fak-official-totals .deduction {
+  color: #b42318;
+}
+
+.fak-official-totals .grand-total th,
+.fak-official-totals .grand-total td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: var(--official-navy);
+  color: #fff;
+  font-size: 11px;
+}
+
+.fak-official-notes {
+  margin-top: 5mm;
+  padding: 8px 11px;
+  border: 1px dashed #b5c5d8;
+  border-radius: 8px;
+  background: #fbfcfe;
+}
+
+.fak-official-notes p {
+  margin: 3px 0;
+  font-size: 9.5px;
+}
+
+.fak-official-signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12mm;
+  margin-top: 7mm;
+  break-inside: avoid;
+}
+
+.fak-official-signatures > div {
+  position: relative;
+  min-height: 27mm;
+  padding-top: 7px;
+  border-top: 1px solid #8291a5;
+  color: #475467;
+  text-align: center;
+  font-size: 10px;
+}
+
+.fak-official-signatures img {
+  display: block;
+  max-width: 34mm;
+  max-height: 21mm;
+  margin: 5px auto 0;
+  object-fit: contain;
+}
+
+.fak-official-legal-note {
+  margin: 4mm 0 0;
+  padding-top: 2mm;
+  border-top: 1px dashed #c5d0de;
+  color: var(--official-muted);
+  font-size: 8px;
+  text-align: center;
+}
+
+@media screen and (max-width: 760px) {
+  .fak-official-sheet {
+    width: calc(100% - 20px);
+    padding: 18px;
+  }
+
+  .fak-official-toolbar {
+    width: calc(100% - 20px);
+  }
+
+  .fak-official-header,
+  .fak-official-parties,
+  .fak-official-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .fak-official-title {
+    text-align: right;
+  }
+
+  .fak-official-table-wrap {
+    overflow-x: auto;
+  }
+
+  .fak-official-items table {
+    min-width: 720px;
+  }
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* پس‌زمینهٔ آبیِ صفحه نباید روی کاغذ بیفتد؛ کاغذ کاملاً سفید است. */
+  html,
+  body.faktorak-official-page {
+    margin: 0;
+    padding: 0;
+    background: #fff !important;
+  }
+
+  .fak-actions,
+  .fak-official-toolbar {
+    display: none !important;
+  }
+
+  /* فقط قابِ نمایشیِ صفحه حذف می‌شود؛ اندازهٔ فونت‌ها همان مقادیر روی صفحه
+     می‌ماند (مثل فاکتور ساده) تا خروجی چاپ ریز نشود. */
+  .fak-official-sheet {
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    /* چون @page margin نداریم، حاشیهٔ کاغذ از همین padding می‌آید. */
+    padding: 8mm;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .fak-official-sheet::before {
+    display: none;
+  }
+
+  /* بخش‌ها وسط صفحه نصف نشوند. */
+  .fak-official-party,
+  .fak-official-items tr,
+  .fak-official-summary,
+  .fak-official-notes,
+  .fak-official-signatures {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

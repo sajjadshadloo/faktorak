@@ -20,6 +20,7 @@ $is_proforma = ( isset($_GET['is_proforma']) && 'true' === sanitize_key( wp_unsl
 if ( ! $is_proforma ) {
     $is_proforma = $order->has_status( 'proforma-invoice' ) || 'proforma' === $order->get_meta( '_faktorak_doc_type' );
 }
+// رسید حرارتی همیشه سند «عادی» است و عنوانش هم نباید «فاکتور رسمی» شود.
 $invoice_title = $is_proforma ? 'پیش فاکتور' : 'فاکتور';
 $print_page_title = 'پرینت حرارتی';
 
@@ -29,6 +30,7 @@ $sender_name    = $settings->get_setting('sender_name');
 $sender_address = $settings->get_setting('sender_address');
 $sender_phone   = $settings->get_setting('sender_phone');
 $admin_note     = trim( (string) $settings->get_setting( 'admin_note' ) );
+$signature_url  = trim( (string) $settings->get_setting( 'signature_url' ) );
 
 // گیرنده و سفارش
 $recipient_name    = $order->get_formatted_billing_full_name();
@@ -73,6 +75,11 @@ $show_tax_row         = faktorak_field_visible( 'thermal', 'tax' );
 $show_shipping_row    = faktorak_field_visible( 'thermal', 'shipping' );
 $show_payment_method  = faktorak_field_visible( 'thermal', 'payment_method' );
 $show_notes           = faktorak_field_visible( 'thermal', 'notes' );
+$manual_tax_total     = (float) $order->get_meta( '_faktorak_manual_tax_amount' );
+$tax_total            = (float) $order->get_total_tax() + $manual_tax_total;
+
+// این قالب فقط رسید حرارتیِ عادی است؛ فیلدهای هویتی/مالیاتیِ فاکتور رسمی
+// فقط در قالب اختصاصی invoice-template-official.php رندر می‌شوند.
 ?>
 <!DOCTYPE html>
 <html dir="rtl" lang="fa-IR">
@@ -151,16 +158,17 @@ $show_notes           = faktorak_field_visible( 'thermal', 'notes' );
         <?php endif; ?>
         <?php if ( $show_fees_rows ) : ?>
           <?php foreach ( $order->get_fees() as $fee_item ) : ?>
+            <?php if ( 'yes' === $fee_item->get_meta( '_faktorak_manual_tax' ) ) { continue; } ?>
             <tr>
               <th><?php echo esc_html( $fee_item->get_name() ); ?>:</th>
               <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $fee_item->get_total() ) ); ?></td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>
-        <?php if ( $show_tax_row && floatval( $order->get_total_tax() ) > 0 ) : ?>
+        <?php if ( $show_tax_row && $tax_total > 0 ) : ?>
           <tr>
             <th>مالیات:</th>
-            <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $order->get_total_tax() ) ); ?></td>
+            <td colspan="2"><?php echo esc_html( $faktorak_thermal_money( $tax_total ) ); ?></td>
           </tr>
         <?php endif; ?>
         <?php if ( $show_shipping_row ) : ?>
@@ -200,6 +208,7 @@ $show_notes           = faktorak_field_visible( 'thermal', 'notes' );
     <?php if ( $show_notes && $admin_note ) : ?>
       <div class="fak-thermal-footer"><?php echo wp_kses_post( nl2br( esc_html( $admin_note ) ) ); ?></div>
     <?php endif; ?>
+
 
   </div>
 

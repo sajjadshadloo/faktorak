@@ -41,12 +41,18 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_checkout_map'     => 'no',
             'checkout_map_display_mode' => 'automatic',
             'enable_item_list'        => 'no',
+            'enable_official_invoice' => 'no',
+            'company_legal_name'      => '',
+            'company_national_id'     => '',
+            'company_economic_code'   => '',
+            'company_registration_number' => '',
             // نمایش انتخابی فیلدها در چاپ فاکتور/لیبل حرارتی
             'print_field_mode'        => 'all',
             'print_fields_classic'    => array(),
             'print_fields_modern'     => array(),
             'print_fields_thermal'    => array(),
             'print_fields_label'      => array(),
+            'print_fields_official'   => array(),
         );
 
         $this->maybe_migrate_legacy_option();
@@ -93,6 +99,7 @@ class Faktorak_Shipping_Invoice_Settings {
         add_settings_field( 'enable_checkout_map', '', array( $this, 'enable_checkout_map_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'checkout_map_display_mode', '', array( $this, 'checkout_map_display_mode_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_item_list', '', array( $this, 'enable_item_list_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'enable_official_invoice', '', array( $this, 'enable_official_invoice_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'print_fields', '', array( $this, 'print_fields_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
     }
 
@@ -128,12 +135,17 @@ class Faktorak_Shipping_Invoice_Settings {
             ? $map_display_mode
             : 'automatic';
         $s['enable_item_list']        = isset( $input['enable_item_list'] ) ? 'yes' : 'no';
+        $s['enable_official_invoice'] = isset( $input['enable_official_invoice'] ) ? 'yes' : 'no';
+        $s['company_legal_name']      = sanitize_text_field( $input['company_legal_name'] ?? '' );
+        $s['company_national_id']     = sanitize_text_field( $input['company_national_id'] ?? '' );
+        $s['company_economic_code']   = sanitize_text_field( $input['company_economic_code'] ?? '' );
+        $s['company_registration_number'] = sanitize_text_field( $input['company_registration_number'] ?? '' );
 
         // ✅ نمایش انتخابی فیلدها در چاپ (فاکتور کلاسیک/مدرن/حرارتی/برچسب پستی)
         $print_field_mode      = sanitize_key( $input['print_field_mode'] ?? 'all' );
         $s['print_field_mode'] = in_array( $print_field_mode, array( 'all', 'selected' ), true ) ? $print_field_mode : 'all';
 
-        foreach ( array( 'classic', 'modern', 'thermal', 'label' ) as $tpl_key ) {
+        foreach ( array( 'classic', 'modern', 'thermal', 'label', 'official' ) as $tpl_key ) {
             $option_key = 'print_fields_' . $tpl_key;
             $allowed    = array_keys( faktorak_get_print_template_fields( $tpl_key ) );
             $submitted  = isset( $input[ $option_key ] ) ? (array) $input[ $option_key ] : array();
@@ -153,20 +165,27 @@ class Faktorak_Shipping_Invoice_Settings {
         }
         ?>
         <div class="wrap faktorak-scope faktorak-admin-page faktorak-settings-page" dir="rtl">
-            <div class="faktorak-manual-header faktorak-settings-header">
-                <h1 class="fak-page-title">تنظیمات فاکتورک</h1>
-                <p>تنظیمات چاپ، خروجی سفارشات، فاکتور دستی و لیست فاکتورها را از یک پیشخوان یکپارچه مدیریت کنید.</p>
-            </div>
+            <?php if ( function_exists( 'faktorak_render_admin_header' ) ) { faktorak_render_admin_header(); } ?>
             <?php if ( function_exists( 'faktorak_render_admin_nav' ) ) { faktorak_render_admin_nav( $active_tab ); } ?>
             <?php if ( 'orders_export' === $active_tab ) : ?>
+                <div class="fak-export-switch" role="tablist" aria-label="نوع خروجی">
+                    <button type="button" class="is-active" role="tab" aria-selected="true" data-export-tab="orders">خروجی سفارشات</button>
+                    <?php if ( current_user_can( 'list_users' ) ) : ?>
+                        <button type="button" role="tab" aria-selected="false" data-export-tab="users">خروجی کاربران</button>
+                    <?php endif; ?>
+                </div>
                 <?php
                 if ( class_exists( 'Faktorak_Order_Export' ) ) {
+                    echo '<div class="fak-export-panel is-active" data-export-panel="orders">';
                     Faktorak_Order_Export::render_admin_page();
+                    echo '</div>';
                 } else {
                     echo '<div class="notice notice-error"><p>ماژول خروجی سفارشات در دسترس نیست.</p></div>';
                 }
                 if ( class_exists( 'Faktorak_User_Export' ) ) {
+                    echo '<div class="fak-export-panel" data-export-panel="users" hidden>';
                     Faktorak_User_Export::render_admin_panel();
+                    echo '</div>';
                 }
                 ?>
             <?php elseif ( 'other_products' === $active_tab ) : ?>
@@ -192,28 +211,36 @@ class Faktorak_Shipping_Invoice_Settings {
 
                 <div class="fak-page-grid">
                     <div class="fak-main-col">
-                        <div class="fak-card fak-settings-card">
-                            <h2 class="fak-card-title">تنظیمات فروشگاه و چاپ</h2>
+                        <section class="fak-card fak-settings-card fak-settings-section">
+                            <?php $this->render_section_heading( '۱', 'هویت فروشنده', 'این اطلاعات در سربرگ فاکتور، برچسب پستی و رسیدها استفاده می‌شود.' ); ?>
+                            <div class="fak-identity-logo">
+                                <label class="fak-field fak-field-logo">
+                                    <span class="fak-field-label">لوگوی فروشگاه</span>
+                                    <?php $this->logo_url_html(); ?>
+                                </label>
+                            </div>
                             <div class="fak-row fak-settings-grid">
-                                <label class="fak-field fak-field-logo"><span class="fak-field-label">لوگوی فروشگاه</span><?php $this->logo_url_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">نام فرستنده</span><?php $this->sender_name_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">آدرس فرستنده</span><?php $this->sender_address_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">کدپستی فرستنده</span><?php $this->sender_postcode_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">تلفن فرستنده</span><?php $this->sender_phone_html(); ?></label>
                                 <label class="fak-field"><span class="fak-field-label">ایمیل فرستنده</span><?php $this->sender_email_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">وب‌سایت فرستنده</span><?php $this->sender_url_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">یادداشت فروشنده</span><?php $this->admin_note_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">قالب فاکتور</span><?php $this->invoice_template_html(); ?></label>
-                                <label class="fak-field"><span class="fak-field-label">تصویر امضا/مهر</span><?php $this->signature_url_html(); ?></label>
+                                <label class="fak-field"><span class="fak-field-label">کدپستی فرستنده</span><?php $this->sender_postcode_html(); ?></label>
+                                <label class="fak-field fak-field-wide"><span class="fak-field-label">وب‌سایت فرستنده</span><?php $this->sender_url_html(); ?></label>
+                                <label class="fak-field fak-field-wide"><span class="fak-field-label">آدرس فرستنده</span><?php $this->sender_address_html(); ?></label>
+                                <label class="fak-field fak-field-wide"><span class="fak-field-label">یادداشت فروشنده</span><?php $this->admin_note_html(); ?></label>
                             </div>
-                        </div>
+                        </section>
 
-                        <?php $this->print_fields_html(); ?>
-                    </div>
+                        <section class="fak-card fak-settings-card fak-settings-section">
+                            <?php $this->render_section_heading( '۲', 'قالب فاکتور و امضا', 'قالب چاپ و تصویر امضا/مهر فروشنده را انتخاب کنید.' ); ?>
+                            <?php $this->invoice_template_html(); ?>
+                            <div class="fak-signature-field">
+                                <span class="fak-field-label">تصویر امضا / مهر</span>
+                                <?php $this->signature_url_html(); ?>
+                            </div>
+                        </section>
 
-                    <div class="fak-side-col">
-                        <div class="fak-card fak-settings-card">
-                            <h2 class="fak-card-title">فعال‌سازی قابلیت‌ها</h2>
+                        <section class="fak-card fak-settings-card fak-settings-section">
+                            <?php $this->render_section_heading( '۳', 'فعال‌سازی قابلیت‌ها', 'قابلیت‌های موردنیاز فروشگاه خود را روشن یا خاموش کنید.' ); ?>
                             <div class="fak-row fak-features-grid">
                                 <?php $this->enable_signature_html(); ?>
                                 <?php $this->show_user_buttons_html(); ?>
@@ -221,10 +248,41 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <?php $this->enable_checkout_map_html(); ?>
                                 <?php $this->checkout_map_display_mode_html(); ?>
                                 <?php $this->enable_item_list_html(); ?>
+                                <?php $this->enable_official_invoice_html(); ?>
+                                <?php $this->official_invoice_identity_html(); ?>
                             </div>
-                        </div>
+                        </section>
 
-                        <div class="fak-card fak-settings-card">
+                        <?php $this->print_fields_html(); ?>
+                    </div>
+
+                    <div class="fak-side-col">
+                        <aside class="fak-card fak-settings-card fak-status-card">
+                            <h2 class="fak-card-title">خلاصهٔ فعال‌سازی</h2>
+                            <div class="fak-status-list">
+                                <?php
+                                $summary_items = array(
+                                    'enable_signature'        => 'امضا در فاکتور',
+                                    'show_user_buttons'       => 'دکمه در حساب کاربری',
+                                    'enable_proforma_invoice' => 'پیش‌فاکتور در سبد',
+                                    'enable_checkout_map'     => 'نقشه تسویه‌حساب',
+                                    'enable_item_list'        => 'لیست اقلام سفارش',
+                                    'enable_official_invoice' => 'فاکتور رسمی',
+                                );
+                                foreach ( $summary_items as $setting_key => $summary_label ) :
+                                    $is_enabled = 'yes' === $this->get_setting( $setting_key );
+                                    ?>
+                                    <div class="fak-status-item" data-setting="<?php echo esc_attr( $setting_key ); ?>">
+                                        <span><?php echo esc_html( $summary_label ); ?></span>
+                                        <span class="fak-status-pill <?php echo $is_enabled ? 'is-enabled' : 'is-disabled'; ?>">
+                                            <?php echo $is_enabled ? 'فعال' : 'غیرفعال'; ?>
+                                        </span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </aside>
+
+                        <aside class="fak-card fak-settings-card fak-shortcodes-card">
                             <h2 class="fak-card-title">شورت‌کدهای آماده</h2>
                             <p class="fak-section-note">شورت‌کد موردنظر را کپی کنید</p>
 
@@ -262,11 +320,20 @@ class Faktorak_Shipping_Invoice_Settings {
                                     <input id="fak-sc-map" type="text" readonly class="fak-input" value='[faktorak_checkout_map]' />
                                 </div>
                             </div>
-                        </div>
+                        </aside>
 
-                        <div class="fak-submit-wrap">
-                            <?php submit_button(); ?>
-                        </div>
+                        <aside class="fak-promo-card">
+                            <span class="fak-promo-kicker">فضای معرفی / تبلیغات</span>
+                            <div class="fak-promo-placeholder">بنر ۳۰۰×۲۵۰ یا لینک متنی</div>
+                            <p>جای پیشنهادی برای معرفی افزودنی جدید فاکتورک یا تبلیغ شریک تجاری — کم‌رنگ و در پایین سایدبار، بدون رقابت با تنظیمات اصلی.</p>
+                        </aside>
+                    </div>
+                </div>
+
+                <div class="fak-sticky-save">
+                    <div class="fak-sticky-save__inner">
+                        <span class="fak-save-hint">تغییرات پس از ذخیره اعمال می‌شوند.</span>
+                        <?php submit_button( 'ذخیره تغییرات' ); ?>
                     </div>
                 </div>
             </form>
@@ -280,8 +347,10 @@ class Faktorak_Shipping_Invoice_Settings {
         $logo_url = $this->get_setting('logo_url'); ?>
         <div class="fak-logo-uploader<?php echo ! empty( $logo_url ) ? ' has-logo' : ' is-empty'; ?>">
             <div class="fak-logo-main">
-                <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[logo_url]' ); ?>" id="logo_url" value="<?php echo esc_attr( $logo_url ); ?>" class="regular-text" />
-                <input type="button" class="button" value="آپلود لوگو" id="upload_logo_button" />
+                <div class="fak-media-input-row">
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[logo_url]' ); ?>" id="logo_url" value="<?php echo esc_attr( $logo_url ); ?>" class="regular-text" placeholder="لینک لوگو را وارد کنید…" />
+                    <input type="button" class="button" value="آپلود لوگو" id="upload_logo_button" />
+                </div>
                 <p class="description">لینک لوگو را وارد کنید یا از دکمه آپلود استفاده کنید.</p>
             </div>
 
@@ -311,22 +380,45 @@ class Faktorak_Shipping_Invoice_Settings {
             $current = 'classic';
         }
         ?>
-        <select name="<?php echo esc_attr( self::OPTION_NAME . '[invoice_template]' ); ?>">
-            <option value="modern" <?php selected($current, 'modern'); ?>>قالب مدرن (پیشنهادی)</option>
-            <option value="classic" <?php selected($current, 'classic'); ?>>قالب کلاسیک</option>
-        </select>
-        <p class="description">قالب «مدرن» نسخه جدید با UI تمیز و پرینت بهینه است. «کلاسیک» همان قالب قبلی افزونه است.</p>
+        <div class="fak-template-options" role="radiogroup" aria-label="قالب فاکتور">
+            <label class="fak-template-option">
+                <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[invoice_template]' ); ?>" value="modern" <?php checked( $current, 'modern' ); ?>>
+                <span class="fak-template-card">
+                    <span class="fak-template-title"><span class="fak-radio-mark"></span><strong>قالب مدرن (پیشنهادی)</strong></span>
+                    <span class="fak-template-preview" aria-hidden="true"></span>
+                    <span class="fak-template-desc">نسخهٔ جدید با رابط تمیز و پرینت بهینه.</span>
+                </span>
+            </label>
+            <label class="fak-template-option">
+                <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[invoice_template]' ); ?>" value="classic" <?php checked( $current, 'classic' ); ?>>
+                <span class="fak-template-card">
+                    <span class="fak-template-title"><span class="fak-radio-mark"></span><strong>قالب کلاسیک</strong></span>
+                    <span class="fak-template-preview" aria-hidden="true"></span>
+                    <span class="fak-template-desc">همان قالب قبلی افزونه.</span>
+                </span>
+            </label>
+        </div>
         <?php
     }
 
     public function signature_url_html() {
         $signature_url = $this->get_setting('signature_url'); ?>
-        <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[signature_url]' ); ?>" id="signature_url" value="<?php echo esc_attr( $signature_url ); ?>" class="regular-text" />
-        <input type="button" class="button" value="آپلود امضا" id="upload_signature_button" />
-        <p class="description">لینک تصویر امضا/مهر را وارد کنید یا از دکمه آپلود استفاده کنید.</p>
-        <?php if ( ! empty( $signature_url ) ) : ?>
-            <p class="fak-media-preview-wrap"><img src="<?php echo esc_url( $signature_url ); ?>" alt="امضا" class="fak-media-preview"></p>
-        <?php endif; ?>
+        <div class="fak-signature-uploader<?php echo ! empty( $signature_url ) ? ' has-signature' : ' is-empty'; ?>">
+            <div class="fak-signature-main">
+                <div class="fak-media-input-row">
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[signature_url]' ); ?>" id="signature_url" value="<?php echo esc_attr( $signature_url ); ?>" class="regular-text" placeholder="لینک تصویر امضا/مهر…" />
+                    <input type="button" class="button" value="آپلود امضا" id="upload_signature_button" />
+                </div>
+                <p class="description">لینک تصویر امضا/مهر را وارد کنید یا از دکمه آپلود استفاده کنید. فرمت SVG پشتیبانی می‌شود.</p>
+            </div>
+            <div class="fak-media-preview-wrap fak-signature-preview-wrap">
+                <?php if ( ! empty( $signature_url ) ) : ?>
+                    <img src="<?php echo esc_url( $signature_url ); ?>" alt="امضا" class="fak-media-preview">
+                <?php else : ?>
+                    <span class="fak-media-preview-placeholder">پیش‌نمایش امضا</span>
+                <?php endif; ?>
+            </div>
+        </div>
         <?php
     }
 
@@ -336,6 +428,35 @@ class Faktorak_Shipping_Invoice_Settings {
     public function enable_proforma_invoice_html() { $this->render_switch('enable_proforma_invoice', 'نمایش خودکار دکمه «پیش‌فاکتور» در سبد خرید'); }
     public function enable_checkout_map_html()     { $this->render_switch('enable_checkout_map',     'فعال‌سازی نقشه در صفحه تسویه‌حساب'); }
     public function enable_item_list_html()        { $this->render_switch('enable_item_list',        'فعال‌سازی لیست اقلام سفارش'); }
+    public function enable_official_invoice_html() { $this->render_switch('enable_official_invoice', 'فعال‌سازی فاکتور رسمی (مالیاتی)'); }
+
+    public function official_invoice_identity_html() {
+        $enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
+        ?>
+        <div id="fak-official-invoice-identity" class="fak-official-identity" <?php echo $enabled ? '' : 'hidden'; ?>>
+            <strong>اطلاعات هویتی فاکتور رسمی</strong>
+            <div class="fak-official-identity__grid">
+                <label>
+                    <span>نام حقوقی شرکت</span>
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[company_legal_name]' ); ?>" value="<?php echo esc_attr( $this->get_setting( 'company_legal_name' ) ); ?>" placeholder="مثلاً: شرکت نمونه (سهامی خاص)">
+                </label>
+                <label>
+                    <span>شناسه ملی شرکت</span>
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[company_national_id]' ); ?>" value="<?php echo esc_attr( $this->get_setting( 'company_national_id' ) ); ?>" dir="ltr">
+                </label>
+                <label>
+                    <span>کد اقتصادی</span>
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[company_economic_code]' ); ?>" value="<?php echo esc_attr( $this->get_setting( 'company_economic_code' ) ); ?>" dir="ltr">
+                </label>
+                <label>
+                    <span>شماره ثبت شرکت</span>
+                    <input type="text" name="<?php echo esc_attr( self::OPTION_NAME . '[company_registration_number]' ); ?>" value="<?php echo esc_attr( $this->get_setting( 'company_registration_number' ) ); ?>" dir="ltr">
+                </label>
+            </div>
+            <p>این اطلاعات در سربرگ «فاکتور رسمی» چاپ می‌شود. با فعال‌سازی این گزینه، تب «فاکتور رسمی» نیز در بخش موارد قابل نمایش اضافه می‌شود.</p>
+        </div>
+        <?php
+    }
 
     public function checkout_map_display_mode_html() {
         $current = $this->get_setting( 'checkout_map_display_mode' );
@@ -371,12 +492,14 @@ class Faktorak_Shipping_Invoice_Settings {
             'modern'  => 'فاکتور مدرن',
             'thermal' => 'رسید حرارتی',
             'label'   => 'برچسب پستی',
+            'official' => 'فاکتور رسمی',
         );
+        $official_enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
         ?>
-        <div class="fak-fields-card fak-print-fields" id="faktorak-print-fields">
+        <section class="fak-fields-card fak-print-fields fak-settings-section" id="faktorak-print-fields">
+            <?php $this->render_section_heading( '۴', 'موارد قابل نمایش در خروجی‌های چاپی', 'مشخص کنید در هر قالب چاپ، چه اطلاعاتی نمایش داده شود.' ); ?>
             <div class="fak-fields-head">
                 <div>
-                    <strong>موارد قابل نمایش در خروجی‌های چاپی</strong>
                     <span>روی «همه موارد» همه ستون‌ها/اطلاعات مثل قبل نمایش داده می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده در هر قالب چاپ می‌شوند.</span>
                     <span>موارد ضروری مانند شماره سند، نام کالا، تعداد و مبلغ نهایی همیشه نمایش داده می‌شوند.</span>
                 </div>
@@ -389,7 +512,7 @@ class Faktorak_Shipping_Invoice_Settings {
             <div class="fak-print-fields-tabs" id="faktorak-print-fields-tabs">
                 <?php $first = true; ?>
                 <?php foreach ( $templates as $tpl_key => $tpl_label ) : ?>
-                    <button type="button" class="fak-print-fields-tab<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>"><?php echo esc_html( $tpl_label ); ?></button>
+                    <button type="button" class="fak-print-fields-tab<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>><?php echo esc_html( $tpl_label ); ?></button>
                     <?php $first = false; ?>
                 <?php endforeach; ?>
             </div>
@@ -401,7 +524,7 @@ class Faktorak_Shipping_Invoice_Settings {
                 $selected_key   = 'print_fields_' . $tpl_key;
                 $selected_saved = (array) $this->get_setting( $selected_key );
                 ?>
-                <div class="fak-field-grid fak-print-fields-panel<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" aria-disabled="<?php echo ( 'selected' === $mode ) ? 'false' : 'true'; ?>">
+                <div class="fak-field-grid fak-print-fields-panel<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" aria-disabled="<?php echo ( 'selected' === $mode ) ? 'false' : 'true'; ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>>
                     <div class="fak-print-fields-actions">
                         <button type="button" class="button button-small" data-fields-action="all" <?php disabled( 'selected' !== $mode ); ?>>انتخاب همه</button>
                         <button type="button" class="button button-small" data-fields-action="none" <?php disabled( 'selected' !== $mode ); ?>>لغو انتخاب همه</button>
@@ -417,6 +540,18 @@ class Faktorak_Shipping_Invoice_Settings {
                 </div>
                 <?php $first = false; ?>
             <?php endforeach; ?>
+        </section>
+        <?php
+    }
+
+    private function render_section_heading( $number, $title, $description ) {
+        ?>
+        <div class="fak-section-heading">
+            <span class="fak-section-number" aria-hidden="true"><?php echo esc_html( $number ); ?></span>
+            <div>
+                <h2><?php echo esc_html( $title ); ?></h2>
+                <p><?php echo esc_html( $description ); ?></p>
+            </div>
         </div>
         <?php
     }
@@ -424,13 +559,23 @@ class Faktorak_Shipping_Invoice_Settings {
     private function render_switch($key, $label){
         $id   = 'fak_' . $key;
         $name = self::OPTION_NAME . '[' . $key . ']';
+        $descriptions = array(
+            'enable_signature'        => 'تصویر امضا یا مهر فروشنده در فاکتور کلاسیک و مدرن چاپ می‌شود.',
+            'show_user_buttons'       => 'دکمهٔ مشاهدهٔ فاکتور در صفحهٔ حساب کاربری مشتری اضافه می‌شود.',
+            'enable_proforma_invoice' => 'دکمهٔ ساخت پیش‌فاکتور از سبد فعلی مشتری به‌صورت خودکار افزوده می‌شود.',
+            'enable_checkout_map'     => 'انتخاب لوکیشن تحویل روی نقشه در صفحهٔ تسویه‌حساب.',
+            'enable_item_list'        => 'خروجی لیست مینیمال اقلام سفارش فعال می‌شود.',
+            'enable_official_invoice' => 'فیلدهای هویتی شرکت، اطلاعات مالیاتی و تب «فاکتور رسمی» در چاپ اضافه می‌شود.',
+        );
+        $description = isset( $descriptions[ $key ] ) ? $descriptions[ $key ] : '';
 
         printf(
-            '<label class="fak-switch" for="%1$s"><input id="%1$s" type="checkbox" name="%2$s" value="yes" %3$s /><span class="track"><span class="thumb"></span></span><span class="label">%4$s</span></label>',
+            '<label class="fak-switch" for="%1$s"><input id="%1$s" type="checkbox" name="%2$s" value="yes" %3$s /><span class="fak-switch-copy"><span class="label">%4$s</span><span class="fak-switch-desc">%5$s</span></span><span class="track" aria-hidden="true"><span class="thumb"></span></span></label>',
             esc_attr( $id ),
             esc_attr( $name ),
             checked( $this->get_setting( $key ), 'yes', false ),
-            esc_html( $label )
+            esc_html( $label ),
+            esc_html( $description )
         );
     }
 

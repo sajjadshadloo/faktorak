@@ -37,6 +37,79 @@ jQuery(function ($) {
   bindMediaUploader('#upload_logo_button', '#logo_url', 'انتخاب لوگو');
   bindMediaUploader('#upload_signature_button', '#signature_url', 'انتخاب امضا');
 
+  /* پیش‌نمایش زندهٔ لوگو و امضا پس از ورود لینک یا انتخاب از رسانه. */
+  function bindMediaPreview(inputSelector, uploaderSelector, previewSelector, placeholder, alt) {
+    const $input = $(inputSelector);
+    const $uploader = $(uploaderSelector);
+    const $preview = $(previewSelector);
+    if (!$input.length || !$preview.length) return;
+
+    function syncPreview() {
+      const url = $.trim($input.val());
+      $uploader.toggleClass('has-media', Boolean(url)).toggleClass('is-empty', !url);
+      $preview.empty();
+      if (url) {
+        $('<img>', {
+          src: url,
+          alt: alt,
+          class: 'fak-media-preview',
+        }).on('error', function () {
+          $(this).replaceWith($('<span>', {
+            class: 'fak-media-preview-placeholder',
+            text: 'تصویر قابل نمایش نیست',
+          }));
+        }).appendTo($preview);
+      } else {
+        $('<span>', {
+          class: 'fak-media-preview-placeholder',
+          text: placeholder,
+        }).appendTo($preview);
+      }
+    }
+
+    $input.on('input change', syncPreview);
+  }
+
+  bindMediaPreview('#logo_url', '.fak-logo-uploader', '.fak-logo-preview-wrap', 'پیش‌نمایش لوگو', 'لوگو');
+  bindMediaPreview('#signature_url', '.fak-signature-uploader', '.fak-signature-preview-wrap', 'پیش‌نمایش امضا', 'امضا');
+
+  /* جابه‌جایی بین خروجی سفارشات و کاربران مانند طرح پیشخوان. */
+  $('.fak-export-switch [data-export-tab]').on('click', function () {
+    const tab = $(this).attr('data-export-tab');
+    $('.fak-export-switch [data-export-tab]')
+      .removeClass('is-active')
+      .attr('aria-selected', 'false');
+    $(this).addClass('is-active').attr('aria-selected', 'true');
+    $('.fak-export-panel')
+      .removeClass('is-active')
+      .attr('hidden', true);
+    $('.fak-export-panel[data-export-panel="' + tab + '"]')
+      .addClass('is-active')
+      .removeAttr('hidden');
+  });
+
+  /* خلاصه وضعیتِ ستون کناری با تغییر سوییچ‌ها هم‌زمان می‌شود. */
+  (function initSettingsSummary() {
+    const $items = $('.fak-status-item[data-setting]');
+    if (!$items.length) return;
+
+    function syncSummary($item) {
+      const key = $item.attr('data-setting');
+      const enabled = $('#fak_' + key).is(':checked');
+      $item.find('.fak-status-pill')
+        .toggleClass('is-enabled', enabled)
+        .toggleClass('is-disabled', !enabled)
+        .text(enabled ? 'فعال' : 'غیرفعال');
+    }
+
+    $items.each(function () {
+      const $item = $(this);
+      const key = $item.attr('data-setting');
+      $('#fak_' + key).on('change', function () { syncSummary($item); });
+      syncSummary($item);
+    });
+  })();
+
   /* تنظیمات نحوه نمایش نقشه فقط وقتی خود قابلیت نقشه فعال است دیده شود. */
   (function initCheckoutMapDisplayMode() {
     const $toggle = $('#fak_enable_checkout_map');
@@ -50,6 +123,27 @@ jQuery(function ($) {
 
     $toggle.on('change', syncVisibility);
     syncVisibility();
+  })();
+
+  /* اطلاعات هویتی و تب چاپ فاکتور رسمی فقط در حالت فعال نمایش داده شوند. */
+  (function initOfficialInvoiceSettings() {
+    const $toggle = $('#fak_enable_official_invoice');
+    const $identity = $('#fak-official-invoice-identity');
+    const $officialParts = $('[data-requires-official]');
+    if (!$toggle.length) return;
+
+    function syncOfficialVisibility() {
+      const enabled = $toggle.is(':checked');
+      $identity.prop('hidden', !enabled);
+      $officialParts.prop('hidden', !enabled);
+
+      if (!enabled && $('.fak-print-fields-tab[data-tpl="official"]').hasClass('is-active')) {
+        $('.fak-print-fields-tab[data-tpl="classic"]').trigger('click');
+      }
+    }
+
+    $toggle.on('change', syncOfficialVisibility);
+    syncOfficialVisibility();
   })();
 
   /* انتخاب یا ورود تصویر امضا، نمایش آن را خودکار فعال می‌کند. */
@@ -189,6 +283,13 @@ jQuery(function ($) {
       $('body').removeClass('faktorak-modal-open');
     }
   }
+
+  $('.faktorak-links-modal[data-auto-open="1"]').each(function () {
+    const $modal = $(this);
+    $modal.removeAttr('hidden').addClass('is-open');
+    $('body').addClass('faktorak-modal-open');
+    $modal.find('.faktorak-modal-close').trigger('focus');
+  });
 
   $(document).on('click', '.faktorak-open-links-modal', function (e) {
     e.preventDefault();

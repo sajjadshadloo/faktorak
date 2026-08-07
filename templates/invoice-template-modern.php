@@ -36,7 +36,9 @@ $is_proforma = ( isset($_GET['is_proforma']) && 'true' === sanitize_key( wp_unsl
 if ( ! $is_proforma ) {
     $is_proforma = $order->has_status( 'proforma-invoice' ) || 'proforma' === $order->get_meta( '_faktorak_doc_type' );
 }
-$badge_text  = $is_proforma ? 'پیش‌فاکتور' : 'فاکتور فروش';
+// این قالب همیشه سند «عادی» است، پس برچسبش هم نباید «فاکتور رسمی» شود؛
+// فاکتور رسمی قالب اختصاصی خودش را دارد.
+$badge_text = $is_proforma ? 'پیش‌فاکتور' : 'فاکتور فروش';
 
 /** متادیتای سفارش */
 $order_number  = $order->get_order_number();
@@ -57,7 +59,8 @@ foreach ( $order->get_items() as $it ) {
     $subtotal += (float) $it->get_subtotal();
     $discount += (float) $it->get_subtotal() - (float) $it->get_total();
 }
-$tax_total  = (float) $order->get_total_tax();
+$manual_tax_total = (float) $order->get_meta( '_faktorak_manual_tax_amount' );
+$tax_total  = (float) $order->get_total_tax() + $manual_tax_total;
 $shipping_t = (float) $order->get_shipping_total();
 $total      = (float) $order->get_total();
 
@@ -80,6 +83,9 @@ $show_totals_shipping   = faktorak_field_visible( 'modern', 'totals_shipping' );
 $show_notes             = faktorak_field_visible( 'modern', 'notes' );
 $show_signature_field   = faktorak_field_visible( 'modern', 'signature' );
 $show_qr_footer         = faktorak_field_visible( 'modern', 'qr_footer' );
+
+// این قالب فقط فاکتور عادی (مدرن) است؛ فیلدهای هویتی/مالیاتیِ فاکتور رسمی
+// فقط در قالب اختصاصی invoice-template-official.php رندر می‌شوند.
 
 $has_buyer_info    = '' !== trim( (string) $billing_name . (string) $billing_phone . (string) $billing_email );
 $has_shipping_addr = '' !== trim( wp_strip_all_tags( (string) $shipping_addr ) );
@@ -296,6 +302,7 @@ $has_signature     = $show_signature_field
         <?php endif; ?>
         <?php if ( $show_totals_fees ) : ?>
           <?php foreach ( $order->get_fees() as $fee_item ) : ?>
+            <?php if ( 'yes' === $fee_item->get_meta( '_faktorak_manual_tax' ) ) { continue; } ?>
             <div class="row"><div><?php echo esc_html( $fee_item->get_name() ); ?></div><div><?php echo wp_kses_post( wc_price( (float) $fee_item->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></div></div>
           <?php endforeach; ?>
         <?php endif; ?>
