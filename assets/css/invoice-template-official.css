@@ -5,20 +5,29 @@
   box-sizing: border-box;
 }
 
-body.faktorak-official-page {
+/* متغیرهای رنگ و تایپوگرافی باید هم در صفحهٔ مستقل و هم داخل «چاپ گروهی» در
+   دسترس باشند. در چاپ گروهی فقط محتوای <main class="fak-official-sheet"> بیرون
+   کشیده و در صفحهٔ دیگری جاسازی می‌شود، پس کلاسِ body از دست می‌رود؛ آن‌وقت هر
+   var() تعریف‌نشده می‌ماند و مثلا سربرگ جدول (متن سفید روی زمینهٔ سرمه‌ای)
+   سفیدِ روی سفید می‌شد و ناپدید می‌ماند. */
+body.faktorak-official-page,
+.fak-official-sheet {
   --official-navy: #153677;
   --official-blue: #2563a7;
   --official-soft: #edf4ff;
   --official-border: #c8d5e6;
   --official-text: #142033;
   --official-muted: #667085;
-  margin: 0;
-  background: #fff;
   color: var(--official-text);
   font-family: "Estedad", Tahoma, sans-serif;
   /* هم‌اندازهٔ فاکتور ساده؛ چاپ همین مقدار را به ارث می‌برد. */
   font-size: 14px;
   line-height: 1.75;
+}
+
+body.faktorak-official-page {
+  margin: 0;
+  background: #fff;
 }
 
 .fak-official-toolbar {
@@ -30,6 +39,14 @@ body.faktorak-official-page {
 }
 
 .fak-official-button {
+  /* بعضی از این دکمه‌ها <a> هستند و بعضی <button>. anchor به‌صورت پیش‌فرض inline
+     است، پس min-height رویش اثر نمی‌کرد و متنش هم وسط‌چین نمی‌شد؛ نتیجه‌اش
+     دکمه‌های کوتاه‌تر و ناهم‌تراز بود. inline-flex هر دو نوع را یکسان می‌کند. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-align: center;
   min-height: 40px;
   padding: 8px 18px;
   border: 1px solid #b6c5d9;
@@ -237,6 +254,21 @@ body.faktorak-official-page {
 
 .fak-official-party-grid > div.wide {
   grid-column: 1 / -1;
+}
+
+/* ردیف نام: برچسبش بلندترین برچسب این جدول است و در ستون نصفه، مقدار را به خط
+   دوم می‌شکست و ارتفاع ردیف‌ها را به‌هم می‌ریخت. تمام‌عرض که باشد یک‌خطی می‌ماند
+   و فاصله‌ها با بقیهٔ ردیف‌ها یکسان می‌شود. */
+.fak-official-party-grid > div.wide > strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* نشانی می‌تواند بلند باشد و باید بشکند؛ فقط نام یک‌خطی می‌ماند. */
+.fak-official-party-grid > div.wide.address > strong {
+  white-space: normal;
+  overflow: visible;
 }
 
 .fak-official-party-grid small,
@@ -573,4 +605,13 @@ body.faktorak-official-page {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+}
+
+/* کد محصول زیر شرح کالا در صورتحساب رسمی. */
+.fak-item-sku {
+  display: block;
+  margin-top: 2px;
+  color: var(--official-muted);
+  font-size: 9px;
+  direction: ltr;
 }

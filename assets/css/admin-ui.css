@@ -4254,3 +4254,55 @@ body.toplevel_page_shipping-invoice-settings select,
 .faktorak-scope [class*=" eicon-"] {
   font-family: eicons !important;
 }
+
+/* ---- هزینه‌های اضافه در فاکتور دستی ---- */
+.faktorak-admin-page .faktorak-manual-adjustments > .faktorak-panel.faktorak-panel-full {
+  grid-column: 1 / -1;
+}
+
+.faktorak-admin-page .faktorak-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.faktorak-admin-page .faktorak-panel-head h2 {
+  margin: 0;
+}
+
+.faktorak-admin-page .faktorak-panel-full .faktorak-panel-lead {
+  min-height: 0;
+}
+
+.faktorak-admin-page .faktorak-extra-fee-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.faktorak-admin-page .faktorak-extra-fee-row + .faktorak-extra-fee-row {
+  margin-top: 12px;
+}
+
+.faktorak-admin-page .faktorak-extra-fee-row > .faktorak-field {
+  min-width: 0;
+  margin: 0;
+}
+
+.faktorak-admin-page .faktorak-extra-fee-remove-wrap {
+  justify-content: flex-end;
+}
+
+@media (max-width: 782px) {
+  .faktorak-admin-page .faktorak-extra-fee-row {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .faktorak-admin-page .faktorak-extra-fee-remove-wrap .button {
+    width: 100%;
+  }
+}

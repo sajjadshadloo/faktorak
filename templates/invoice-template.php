@@ -104,8 +104,8 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
 <body class="faktorak-scope">
   <div class="template-1 container faktorak-scope">
 
-    <!-- هدر جدید: سه ستونه -->
-    <div class="header-grid">
+    <!-- هدر جدید: سه ستونه (بدون لوگو دوستونه می‌شود) -->
+    <div class="header-grid<?php echo $logo_url ? '' : ' fak-no-logo'; ?>">
       <!-- اطلاعات فروشگاه -->
       <div class="shop-meta">
         <h1 class="shop-name"><?php echo esc_html( $sender_name ); ?></h1>
@@ -120,12 +120,12 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
         <?php endif; ?>
       </div>
 
-      <!-- لوگو منعطف -->
-      <div class="logo-box">
-        <?php if ( $logo_url ) : ?>
+      <!-- لوگو منعطف — فقط وقتی لوگو تنظیم شده باشد -->
+      <?php if ( $logo_url ) : ?>
+        <div class="logo-box">
           <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url( $logo_url ); ?>" alt="لوگوی فروشگاه" loading="eager" decoding="sync" fetchpriority="high" data-no-lazy="1">
-        <?php endif; ?>
-      </div>
+        </div>
+      <?php endif; ?>
 
       <!-- متادیتای سفارش -->
       <div class="order-meta">
@@ -202,7 +202,7 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
               <td data-label="شناسه"><?php echo esc_html($product_id); ?></td>
             <?php endif; ?>
             <?php if ( $show_product_name ): ?>
-              <td data-label="محصول"><?php echo wp_kses_post( $product_name ); ?></td>
+              <td data-label="محصول"><?php echo wp_kses_post( $product_name ); ?><?php echo wp_kses_post( faktorak_get_order_item_sku_html( $item, 'classic' ) ); ?></td>
             <?php endif; ?>
             <?php if ( $show_price_col ): ?>
               <td data-label="قیمت"><?php echo wp_kses_post( $price ); ?></td>
@@ -303,6 +303,7 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
     <a href="#" class="button" data-faktorak-print="1">چاپ این برگه</a>
     <?php if ( $payment_url ) : ?>
       <a href="<?php echo esc_url($payment_url); ?>" class="button">پرداخت</a>
+      <?php faktorak_render_copy_payment_link_button( $payment_url, 'button' ); ?>
     <?php endif; ?>
     <a href="<?php echo esc_url($back_url); ?>" class="button">بازگشت</a>
   </div>

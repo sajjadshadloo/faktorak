@@ -31,6 +31,12 @@ function faktorak_initialize() {
     add_action( 'manage_shop_order_posts_custom_column', 'faktorak_render_orders_list_column_legacy', 10, 2 );
     add_filter( 'manage_woocommerce_page_wc-orders_columns', 'faktorak_add_orders_list_column', 20 );
     add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'faktorak_render_orders_list_column_hpos', 10, 2 );
+    // فیلتر «نوع سند» در فهرست سفارش‌ها — هم HPOS هم حالت قدیمی.
+    add_action( 'woocommerce_order_list_table_restrict_manage_orders', 'faktorak_render_doc_type_filter', 10, 2 );
+    add_filter( 'woocommerce_order_list_table_prepare_items_query_args', 'faktorak_filter_orders_query_by_doc_type' );
+    add_action( 'restrict_manage_posts', 'faktorak_render_doc_type_filter_legacy' );
+    add_action( 'pre_get_posts', 'faktorak_filter_legacy_orders_query_by_doc_type' );
+
     add_filter( 'bulk_actions-edit-shop_order', 'faktorak_register_orders_bulk_print_actions' );
     add_filter( 'bulk_actions-woocommerce_page_wc-orders', 'faktorak_register_orders_bulk_print_actions' );
     add_filter( 'handle_bulk_actions-edit-shop_order', 'faktorak_handle_orders_bulk_print_action', 20, 3 );
@@ -150,6 +156,78 @@ function faktorak_get_order_item_name_html( $item ) {
 }
 
 /**
+ * تصویر کوچک کالا برای قالب مدرن.
+ *
+ * پیش‌فرض خاموش است. عمداً فقط اندازهٔ thumbnail خوانده می‌شود نه تصویر اصلی؛
+ * فاکتور گروهی تا ۳۰ سند چاپ می‌کند و تصویر تمام‌اندازه صفحه را سنگین می‌کند.
+ *
+ * @param WC_Order_Item $item
+ * @return string HTML آماده، یا رشتهٔ خالی.
+ */
+function faktorak_get_order_item_image_html( $item ) {
+    if ( 'yes' !== Faktorak_Shipping_Invoice_Settings::instance()->get_setting( 'enable_item_images' ) ) {
+        return '';
+    }
+
+    if ( ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+        return '';
+    }
+
+    $product = $item->get_product();
+    if ( ! $product ) {
+        return '';
+    }
+
+    $image_id = $product->get_image_id();
+    if ( ! $image_id ) {
+        return '';
+    }
+
+    $src = wp_get_attachment_image_url( $image_id, 'thumbnail' );
+    if ( ! $src ) {
+        return '';
+    }
+
+    return sprintf(
+        '<img class="fak-item-image faktorak-no-lazy no-lazy" src="%1$s" alt="%2$s" loading="eager" decoding="sync" data-no-lazy="1">',
+        esc_url( $src ),
+        esc_attr( $item->get_name() )
+    );
+}
+
+/**
+ * خط «کد محصول (SKU)» را زیر نام کالا برمی‌گرداند.
+ *
+ * اگر کالا SKU نداشته باشد — محصولات بدون SKU و آیتم‌های سفارشیِ فاکتور دستی —
+ * رشتهٔ خالی برمی‌گردد تا برچسب «کد:» بدون مقدار روی فاکتور چاپ نشود.
+ *
+ * @param WC_Order_Item $item
+ * @param string        $template قالب چاپی، برای بررسی تیک «موارد قابل نمایش».
+ * @return string HTML آماده، یا رشتهٔ خالی.
+ */
+function faktorak_get_order_item_sku_html( $item, $template ) {
+    if ( ! faktorak_field_visible( $template, 'product_sku' ) ) {
+        return '';
+    }
+
+    if ( ! $item || ! is_a( $item, 'WC_Order_Item_Product' ) ) {
+        return '';
+    }
+
+    $product = $item->get_product();
+    if ( ! $product ) {
+        return '';
+    }
+
+    $sku = trim( (string) $product->get_sku() );
+    if ( '' === $sku ) {
+        return '';
+    }
+
+    return '<span class="fak-item-sku">' . esc_html__( 'کد:', 'faktorak' ) . ' ' . esc_html( $sku ) . '</span>';
+}
+
+/**
  * فهرست فیلدهای قابل‌انتخاب هر قالب چاپی برای بخش «نمایش انتخابی فیلدها» در تنظیمات.
  *
  * @param string $template یکی از: classic, modern, thermal, label
@@ -160,6 +238,7 @@ function faktorak_get_print_template_fields( $template ) {
         'classic' => array(
             'product_id'    => 'شناسه محصول',
             'product_name'  => 'نام محصول',
+            'product_sku'   => 'کد محصول (SKU)',
             'price'         => 'قیمت واحد',
             'tax'           => 'مالیات',
             'quantity'      => 'تعداد',
@@ -177,6 +256,7 @@ function faktorak_get_print_template_fields( $template ) {
             'shipping_address' => 'آدرس ارسال',
             'payment_method' => 'روش پرداخت',
             'shipping_method' => 'روش ارسال',
+            'product_sku'    => 'کد محصول (SKU)',
             'item_unit_price' => 'قیمت واحد کالا',
             'item_discount'  => 'تخفیف ردیف کالا',
             'item_tax'       => 'مالیات ردیف کالا',
@@ -193,6 +273,7 @@ function faktorak_get_print_template_fields( $template ) {
             'seller_contact' => 'آدرس/تلفن فروشنده',
             'buyer_address'  => 'نشانی خریدار',
             'buyer_phone'    => 'تلفن خریدار',
+            'product_sku'    => 'کد محصول (SKU)',
             'item_unit_price' => 'مبلغ واحد کالا',
             'discount'       => 'تخفیف',
             'fees'           => 'هزینه‌های اضافه',
@@ -218,6 +299,7 @@ function faktorak_get_print_template_fields( $template ) {
             'national_id'         => 'شناسه ملی شرکت',
             'economic_code'       => 'کد اقتصادی',
             'registration_number' => 'شماره ثبت شرکت',
+            'product_sku'          => 'کد محصول (SKU)',
             'buyer_national_id'    => 'شناسه ملی/کدملی خریدار',
             'buyer_economic_code'  => 'کد اقتصادی خریدار (حقوقی)',
             'tax_breakdown'        => 'جزئیات مالیات بر ارزش‌افزوده',
@@ -337,7 +419,7 @@ function faktorak_enqueue_custom_fonts_style() {
             'faktorak-custom-fonts',
             $assets_url . 'css/custom-fonts.css',
             array(),
-            defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0'
+            faktorak_asset_ver( 'css/custom-fonts.css' )
         );
     }
 
@@ -734,6 +816,217 @@ function faktorak_handle_proforma_payment_link() {
     wp_die( esc_html__( 'امکان ساخت لینک پرداخت وجود ندارد.', 'faktorak' ) );
 }
 
+/**
+ * دکمهٔ «کپی لینک پرداخت» را برای مدیر فروشگاه چاپ می‌کند.
+ *
+ * دکمهٔ «پرداخت» کاری است که مشتری می‌خواهد؛ کاری که مدیر معمولاً می‌خواهد این است
+ * که همان لینک را بردارد و برای مشتری بفرستد. پس این دکمه فقط برای کسی نمایش داده
+ * می‌شود که اجازهٔ مدیریت سفارش‌ها دارد.
+ *
+ * @param string $payment_url لینک پرداخت؛ اگر خالی باشد چیزی چاپ نمی‌شود.
+ * @param string $class       کلاس دکمه، متناسب با قالبی که آن را صدا می‌زند.
+ * @return void
+ */
+function faktorak_render_copy_payment_link_button( $payment_url, $class = 'button' ) {
+    if ( '' === (string) $payment_url || ! faktorak_can_manage_manual_invoices() ) {
+        return;
+    }
+
+    printf(
+        '<button type="button" class="%1$s" data-faktorak-copy="%2$s" data-faktorak-copy-done="%3$s" data-faktorak-copy-fail="%4$s">%5$s</button>',
+        esc_attr( $class ),
+        esc_url( $payment_url ),
+        esc_attr__( 'کپی شد', 'faktorak' ),
+        esc_attr__( 'کپی نشد — دستی انتخاب کنید', 'faktorak' ),
+        esc_html__( 'کپی لینک پرداخت', 'faktorak' )
+    );
+}
+
+/**
+ * آیا این سفارش یکی از اسناد فاکتورک است؟ (فاکتور دستی، پیش‌فاکتور یا فاکتور رسمی)
+ *
+ * @param WC_Order $order
+ * @return bool
+ */
+function faktorak_is_faktorak_document( $order ) {
+    if ( ! $order instanceof WC_Order ) {
+        return false;
+    }
+
+    if ( 'yes' === $order->get_meta( '_faktorak_manual_invoice' ) ) {
+        return true;
+    }
+
+    if ( $order->has_status( 'proforma-invoice' ) ) {
+        return true;
+    }
+
+    return in_array( $order->get_meta( '_faktorak_doc_type' ), array( 'proforma', 'official' ), true );
+}
+
+/**
+ * آیا این درخواست، کلید معتبرِ همین سفارشِ فاکتورک را همراه دارد؟
+ *
+ * «کلید سفارش» رشتهٔ تصادفیِ خود ووکامرس است که در لینک پرداخت/فاکتور می‌آید.
+ * داشتنِ آن یعنی این لینک از سمت فروشگاه برای این سفارش صادر شده. مبنای مشترکِ
+ * هر دو فیلتر پایین است تا قانون دسترسی یک‌جا تعریف شود، نه دو جا.
+ *
+ * @param WC_Order|false|null $order
+ * @return bool
+ */
+function faktorak_link_holder_may_access_order( $order ) {
+    if ( ! $order instanceof WC_Order || ! faktorak_is_faktorak_document( $order ) ) {
+        return false;
+    }
+
+    $order_key = isset( $_GET['key'] ) ? sanitize_text_field( wp_unslash( $_GET['key'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    if ( '' === $order_key ) {
+        return false;
+    }
+
+    return hash_equals( (string) $order->get_order_key(), $order_key );
+}
+
+/**
+ * سفارشی که همین حالا در صفحهٔ «پرداخت سفارش» یا «سفارش دریافت شد» باز است.
+ *
+ * بعضی فیلترهای ووکامرس فقط یک بولین می‌دهند و خود سفارش را پاس نمی‌کنند؛ این
+ * تابع سفارش را از query_var همان صفحه بیرون می‌کشد.
+ *
+ * @return WC_Order|false
+ */
+function faktorak_get_current_checkout_order() {
+    global $wp;
+
+    $order_id = 0;
+    if ( isset( $wp->query_vars['order-pay'] ) ) {
+        $order_id = absint( $wp->query_vars['order-pay'] );
+    } elseif ( isset( $wp->query_vars['order-received'] ) ) {
+        $order_id = absint( $wp->query_vars['order-received'] );
+    }
+
+    return $order_id ? wc_get_order( $order_id ) : false;
+}
+
+/**
+ * مرحلهٔ «تأیید ایمیل» ووکامرس را برای دارندهٔ لینک معتبر فاکتور برمی‌دارد.
+ *
+ * ووکامرس از بازدیدکنندهٔ لاگین‌نکرده می‌خواهد ایمیل سفارش را تأیید کند تا جزئیات
+ * سفارش را ببیند. برای فروشگاه‌های ایرانی این مرحله عملاً بن‌بست است: بخش بزرگی از
+ * مشتری‌ها ایمیل ندارند یا ایمیلی که هنگام ثبت سفارش وارد شده در دسترسشان نیست.
+ *
+ * تصمیم آگاهانهٔ فروشگاه: داشتنِ لینک امضاشده برای دیدن و پرداخت فاکتور کافی است.
+ * در عوض، هرکس لینک را داشته باشد جزئیات سفارش را هم می‌بیند.
+ *
+ * هر دو زمینه پوشش داده می‌شود؛ اگر فقط order-pay را برداریم، مشتری بعد از پرداخت
+ * در صفحهٔ «سفارش دریافت شد» دوباره پشت همین دیوار گیر می‌کند.
+ *
+ * @param bool     $required آیا تأیید ایمیل لازم است.
+ * @param WC_Order $order    سفارش مربوطه.
+ * @param string   $context  order-pay یا order-received.
+ * @return bool
+ */
+function faktorak_skip_email_verification_for_link_holder( $required, $order, $context ) {
+    if ( ! $required ) {
+        return $required;
+    }
+
+    if ( ! in_array( $context, array( 'order-pay', 'order-received' ), true ) ) {
+        return $required;
+    }
+
+    if ( ! faktorak_link_holder_may_access_order( $order ) ) {
+        return $required;
+    }
+
+    return false;
+}
+add_filter( 'woocommerce_order_email_verification_required', 'faktorak_skip_email_verification_for_link_holder', 10, 3 );
+
+/**
+ * دیوار «برای مشاهده این سفارش وارد شوید» را در صفحهٔ «سفارش دریافت شد» برمی‌دارد.
+ *
+ * بدون این، مسیر پرداخت نصفه می‌ماند: مشتری با لینک وارد می‌شود، پرداخت می‌کند، و
+ * بلافاصله بعد از پرداخت به‌جای رسید، فرم ورود می‌بیند — چون سفارش به یک حساب
+ * کاربری وصل است ولی خودش لاگین نیست.
+ *
+ * فیلتر ووکامرس فقط یک بولین می‌گیرد و سفارش را پاس نمی‌دهد، پس سفارشِ همان صفحه
+ * را از query_var می‌خوانیم و مثل بقیهٔ دروازه‌ها فقط با کلید معتبرِ سند فاکتورک
+ * اجازه می‌دهیم.
+ *
+ * @param bool $verify آیا کاربر شناخته‌شده باید لاگین کند.
+ * @return bool
+ */
+function faktorak_skip_login_wall_on_order_received( $verify ) {
+    if ( ! $verify ) {
+        return $verify;
+    }
+
+    if ( ! faktorak_link_holder_may_access_order( faktorak_get_current_checkout_order() ) ) {
+        return $verify;
+    }
+
+    return false;
+}
+add_filter( 'woocommerce_order_received_verify_known_shoppers', 'faktorak_skip_login_wall_on_order_received' );
+
+/**
+ * اجازهٔ پرداخت را به دارندهٔ لینک امضاشدهٔ فاکتور می‌دهد.
+ *
+ * چرا لازم است: ووکامرس در مرحلهٔ «ثبت» پرداخت (WC_Form_Handler::pay_action) فقط
+ * کلید سفارش را با hash_equals چک می‌کند و هیچ چک دسترسی‌ای ندارد؛ ولی در مرحلهٔ
+ * «نمایش» همان صفحه (WC_Shortcode_Checkout::order_pay) اصرار دارد بیننده خودِ
+ * مشتری باشد. نتیجه این ناهماهنگی، پیام گنگ «این سفارش نمی‌تواند پرداخت شود» است
+ * برای هر کسی که لینک را از طرف مشتری باز می‌کند — مدیر فروشگاه که می‌خواهد
+ * پرداخت کارت‌به‌کارت را ثبت کند، یا کسی که فاکتور برایش فرستاده شده.
+ *
+ * این فیلتر آن دو دروازه را هم‌تراز می‌کند و همان قانونی را در نمایش اعمال می‌کند
+ * که ووکامرس خودش هنگام ثبت پرداخت دارد: «کلید درست را داری؟ پس می‌توانی پرداخت
+ * کنی.» دامنه‌اش عمداً محدود است: فقط اسناد فاکتورک، و فقط با کلید معتبر همان
+ * سفارش. سفارش‌های عادی فروشگاه دقیقاً مثل قبل رفتار می‌کنند.
+ *
+ * پرداخت‌کننده مالک سفارش نمی‌شود؛ pay_action هیچ‌جا set_customer_id صدا نمی‌زند.
+ *
+ * @param array $allcaps دسترسی‌های فعلی کاربر.
+ * @param array $caps    دسترسی‌های موردنیاز.
+ * @param array $args    [ نام دسترسی, شناسه کاربر, شناسه سفارش ].
+ * @return array
+ */
+function faktorak_grant_pay_for_order_to_link_holder( $allcaps, $caps, $args ) {
+    if ( empty( $caps[0] ) || 'pay_for_order' !== $caps[0] ) {
+        return $allcaps;
+    }
+
+    // ووکامرس خودش اجازه داده (مشتریِ سفارش یا سفارش مهمان)؛ کاری نداریم.
+    if ( ! empty( $allcaps['pay_for_order'] ) ) {
+        return $allcaps;
+    }
+
+    $order_id = isset( $args[2] ) ? absint( $args[2] ) : 0;
+    if ( ! $order_id ) {
+        return $allcaps;
+    }
+
+    // wc_get_order() می‌تواند خودش دسترسی چک کند؛ از بازگشت بی‌پایان جلوگیری می‌کنیم.
+    static $running = false;
+    if ( $running ) {
+        return $allcaps;
+    }
+
+    $running = true;
+    $order   = wc_get_order( $order_id );
+    $running = false;
+
+    if ( ! faktorak_link_holder_may_access_order( $order ) ) {
+        return $allcaps;
+    }
+
+    $allcaps['pay_for_order'] = true;
+
+    return $allcaps;
+}
+add_filter( 'user_has_cap', 'faktorak_grant_pay_for_order_to_link_holder', 10, 3 );
+
 function faktorak_can_manage_manual_invoices() {
     return current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' );
 }
@@ -1070,6 +1363,29 @@ function faktorak_manual_invoice_page() {
                         </label>
                     </div>
                 </div>
+
+                <div class="faktorak-panel faktorak-panel-full">
+                    <div class="faktorak-panel-head">
+                        <h2>هزینه‌های اضافه (اختیاری)</h2>
+                        <button type="button" class="button" id="faktorak-add-extra-fee">+ افزودن هزینه</button>
+                    </div>
+                    <p class="description faktorak-panel-lead">مثل هزینه بسته‌بندی یا کارمزد. هر ردیف به‌صورت یک هزینهٔ جداگانه در فاکتور نمایش داده می‌شود و در مبلغ نهایی محاسبه می‌شود. مالیات روی این هزینه‌ها اعمال نمی‌شود.</p>
+                    <div id="faktorak-extra-fees">
+                        <div class="faktorak-extra-fee-row">
+                            <label class="faktorak-field">
+                                <span>عنوان هزینه</span>
+                                <input type="text" name="extra_fee_label[]" placeholder="مثلاً هزینه بسته‌بندی">
+                            </label>
+                            <label class="faktorak-field">
+                                <span>مبلغ</span>
+                                <input type="number" name="extra_fee_amount[]" min="0" step="any" inputmode="numeric" placeholder="0">
+                            </label>
+                            <div class="faktorak-field faktorak-extra-fee-remove-wrap">
+                                <button type="button" class="button faktorak-remove-extra-fee" aria-label="حذف این هزینه">حذف</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="faktorak-manual-summary">
@@ -1077,6 +1393,7 @@ function faktorak_manual_invoice_page() {
                     <div><span>جمع جزء</span><strong data-faktorak-total="subtotal">۰</strong></div>
                     <div><span>ارسال</span><strong data-faktorak-total="shipping">۰</strong></div>
                     <div><span>تخفیف</span><strong class="is-discount" data-faktorak-total="discount">۰</strong></div>
+                    <div><span>هزینه‌های اضافه</span><strong data-faktorak-total="extra-fees">۰</strong></div>
                     <div><span>مالیات</span><strong data-faktorak-total="tax">۰</strong></div>
                     <div><span>مبلغ نهایی</span><strong class="is-final" data-faktorak-total="final">۰</strong></div>
                 </div>
@@ -1627,6 +1944,31 @@ function faktorak_handle_create_manual_invoice() {
             }
         }
 
+        // هزینه‌های اضافه دلخواه (بسته‌بندی، کارمزد و ...) به‌صورت ردیف کارمزد مثبت.
+        // خارج از پایهٔ مالیات نگه داشته می‌شوند، به همان روشی که تخفیف دستی مدیریت می‌شود.
+        $extra_fee_labels  = isset( $_POST['extra_fee_label'] ) ? (array) wp_unslash( $_POST['extra_fee_label'] ) : array();
+        $extra_fee_amounts = isset( $_POST['extra_fee_amount'] ) ? (array) wp_unslash( $_POST['extra_fee_amount'] ) : array();
+        foreach ( $extra_fee_amounts as $extra_index => $extra_raw_amount ) {
+            $extra_amount = wc_format_decimal( faktorak_normalize_decimal_input( sanitize_text_field( $extra_raw_amount ) ) );
+            $extra_amount = ( '' === $extra_amount ) ? 0 : max( 0, (float) $extra_amount );
+            if ( $extra_amount <= 0 ) {
+                continue;
+            }
+
+            $extra_label = isset( $extra_fee_labels[ $extra_index ] ) ? sanitize_text_field( $extra_fee_labels[ $extra_index ] ) : '';
+            if ( '' === $extra_label ) {
+                $extra_label = __( 'هزینه اضافه', 'faktorak' );
+            }
+
+            $extra_item = new WC_Order_Item_Fee();
+            $extra_item->set_name( $extra_label );
+            $extra_item->set_amount( $extra_amount );
+            $extra_item->set_total( $extra_amount );
+            $extra_item->set_tax_status( 'none' );
+            $extra_item->add_meta_data( '_faktorak_manual_extra_fee', 'yes', true );
+            $order->add_item( $extra_item );
+        }
+
         // مالیات دستی روی جمع اقلام پس از کسر تخفیف.
         $tax_type = isset( $_POST['tax_type'] ) ? sanitize_key( wp_unslash( $_POST['tax_type'] ) ) : 'percent';
         if ( ! in_array( $tax_type, array( 'fixed', 'percent' ), true ) ) {
@@ -1748,6 +2090,39 @@ function faktorak_handle_bulk_print_manual_invoices() {
     faktorak_render_bulk_print_page( $order_ids, $print_type, true );
 }
 
+/**
+ * برچسب هر سند در صفحهٔ چاپ گروهی، مثل «#۳۷۲ - فاکتور رسمی».
+ *
+ * در یک انتخاب دسته‌جمعی ممکن است هم فاکتور رسمی باشد هم ساده؛ هر سفارش با نوع
+ * سند خودش چاپ می‌شود. بدون این برچسب، موقع جدا کردن برگه‌های چاپ‌شده معلوم نیست
+ * کدام کدام است.
+ *
+ * @param WC_Order $order
+ * @param string   $print_type invoice|label|thermal
+ * @return string
+ */
+function faktorak_get_batch_document_label( $order, $print_type ) {
+    if ( 'label' === $print_type ) {
+        return __( 'برچسب', 'faktorak' );
+    }
+
+    if ( 'thermal' === $print_type ) {
+        return __( 'رسید حرارتی', 'faktorak' );
+    }
+
+    $doc_type = $order instanceof WC_Order ? $order->get_meta( '_faktorak_doc_type' ) : '';
+
+    if ( 'official' === $doc_type ) {
+        return __( 'فاکتور رسمی', 'faktorak' );
+    }
+
+    if ( 'proforma' === $doc_type || ( $order instanceof WC_Order && $order->has_status( 'proforma-invoice' ) ) ) {
+        return __( 'پیش‌فاکتور', 'faktorak' );
+    }
+
+    return __( 'فاکتور', 'faktorak' );
+}
+
 function faktorak_render_bulk_print_page( $order_ids, $print_type = 'invoice', $only_manual = true ) {
     $order_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $order_ids ) ) ) );
     if ( empty( $order_ids ) ) {
@@ -1845,6 +2220,7 @@ function faktorak_render_bulk_print_page( $order_ids, $print_type = 'invoice', $
         $documents[] = array(
             'order_id'     => $order_id,
             'order_number' => $order->get_order_number(),
+            'doc_label'    => faktorak_get_batch_document_label( $order, $print_type ),
             'markup'       => $document_markup,
         );
     }
@@ -1929,8 +2305,11 @@ function faktorak_render_batch_print_document_markup( $order_id, $print_type, $t
         return '';
     }
 
-    $body = preg_replace( '#<div class="print-buttons".*?</div>#is', '', $body );
-    $body = preg_replace( '#<div class="fak-actions".*?</div>#is', '', $body );
+    // الگو باید کلاس‌های چندتایی را هم بگیرد؛ قالب رسمی
+    // class="fak-actions fak-official-toolbar" دارد و با الگوی قبلی حذف نمی‌شد و
+    // دکمه‌های چاپ/پرداخت داخل هر سند باقی می‌ماندند (فقط با CSS مخفی می‌شدند).
+    $body = preg_replace( '#<div class="[^"]*print-buttons[^"]*".*?</div>#is', '', $body );
+    $body = preg_replace( '#<div class="[^"]*fak-actions[^"]*".*?</div>#is', '', $body );
     $script_tag = 'script';
     $body       = preg_replace( '#<' . $script_tag . '\b[^>]*>.*?</' . $script_tag . '>#is', '', $body );
 
@@ -2228,6 +2607,277 @@ function faktorak_render_orders_list_column_hpos( $column, $order_or_id = null )
     faktorak_render_order_list_actions_html( $order_id );
 }
 
+/**
+ * گزینه‌های فیلتر «نوع سند» در فهرست سفارش‌ها.
+ *
+ * @return array<string,string>
+ */
+function faktorak_get_doc_type_filter_options() {
+    return array(
+        'official' => __( 'فاکتور رسمی', 'faktorak' ),
+        'proforma' => __( 'پیش‌فاکتور', 'faktorak' ),
+        'simple'   => __( 'فاکتور ساده', 'faktorak' ),
+    );
+}
+
+/**
+ * مقدار انتخاب‌شدهٔ فیلتر نوع سند در درخواست فعلی.
+ *
+ * @return string یکی از کلیدهای بالا، یا رشتهٔ خالی.
+ */
+function faktorak_get_requested_doc_type_filter() {
+    $value = isset( $_GET['faktorak_doc_type'] ) ? sanitize_key( wp_unslash( $_GET['faktorak_doc_type'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+    return array_key_exists( $value, faktorak_get_doc_type_filter_options() ) ? $value : '';
+}
+
+/**
+ * وضعیت‌هایی که همین حالا در فهرست سفارش‌ها انتخاب شده‌اند.
+ *
+ * HPOS از پارامتر status و حالت قدیمی از post_status استفاده می‌کند و هر دو
+ * مقدارها را با پیشوند wc- می‌دهند.
+ *
+ * @return string[] بدون پیشوند wc-
+ */
+function faktorak_get_current_orders_list_statuses() {
+    $raw = array();
+    if ( isset( $_GET['status'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $raw = (array) wp_unslash( $_GET['status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    } elseif ( isset( $_GET['post_status'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        $raw = (array) wp_unslash( $_GET['post_status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    }
+
+    $statuses = array();
+    foreach ( $raw as $status ) {
+        $status = sanitize_key( $status );
+        if ( '' === $status ) {
+            continue;
+        }
+        $statuses[] = ( 0 === strpos( $status, 'wc-' ) ) ? substr( $status, 3 ) : $status;
+    }
+
+    return $statuses;
+}
+
+/**
+ * نوع سندی که باید در کشویی «انتخاب‌شده» نمایش داده شود.
+ *
+ * وقتی کاربر روی تب وضعیت «پیش فاکتور» می‌زند، نتیجه دقیقا همان چیزی است که
+ * فیلتر «پیش‌فاکتور» می‌دهد؛ پس کشویی هم باید همان را نشان دهد، وگرنه صفحه
+ * می‌گوید «همهٔ انواع سند» در حالی که فقط پیش‌فاکتورها روی صفحه‌اند.
+ *
+ * این فقط برای نمایش است. کوئری از faktorak_get_requested_doc_type_filter()
+ * استفاده می‌کند تا وقتی محدودیت تکراری است، کوئری اضافه‌ای زده نشود.
+ *
+ * @return string
+ */
+function faktorak_get_active_doc_type_filter() {
+    $explicit = faktorak_get_requested_doc_type_filter();
+    if ( '' !== $explicit ) {
+        return $explicit;
+    }
+
+    if ( in_array( 'proforma-invoice', faktorak_get_current_orders_list_statuses(), true ) ) {
+        return 'proforma';
+    }
+
+    return '';
+}
+
+/**
+ * شناسهٔ سفارش‌هایی که از نوع سند مشخص‌شده هستند.
+ *
+ * «پیش‌فاکتور» با وضعیت سفارش تعیین می‌شود، نه با متا. سندی که پرداخت یا لغو
+ * شده دیگر پیش‌فاکتور نیست؛ متای _faktorak_doc_type روی سفارش باقی می‌ماند و
+ * فقط می‌گوید سند در ابتدا چه بوده. پس وضعیت، منبع حقیقتِ «الان چیست» است.
+ *
+ * «فاکتور رسمی» برعکس، با متا تعیین می‌شود چون وضعیت اختصاصی ندارد.
+ *
+ * @param string $filter official|proforma
+ * @return int[]
+ */
+function faktorak_get_doc_type_order_ids( $filter ) {
+    static $cache = array();
+    if ( isset( $cache[ $filter ] ) ) {
+        return $cache[ $filter ];
+    }
+
+    if ( 'proforma' === $filter ) {
+        $ids = wc_get_orders(
+            array(
+                'limit'  => -1,
+                'return' => 'ids',
+                'status' => 'proforma-invoice',
+            )
+        );
+    } elseif ( 'official' === $filter ) {
+        $ids = wc_get_orders(
+            array(
+                'limit'      => -1,
+                'return'     => 'ids',
+                'status'     => 'any',
+                'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                    array(
+                        'key'   => '_faktorak_doc_type',
+                        'value' => 'official',
+                    ),
+                ),
+            )
+        );
+    } else {
+        $ids = array();
+    }
+
+    $ids = array_values( array_unique( array_map( 'absint', (array) $ids ) ) );
+
+    $cache[ $filter ] = $ids;
+
+    return $ids;
+}
+
+/**
+ * محدودکنندهٔ کوئری برای هر گزینهٔ فیلتر.
+ *
+ * برای «رسمی» و «پیش‌فاکتور» فهرست شناسه‌ها را می‌دهیم و برای «ساده» همان فهرست
+ * را کنار می‌گذاریم. عمدا سمت اسناد را فهرست می‌کنیم نه سمت «بقیه»، چون اسناد
+ * همیشه اقلیت کوچکی هستند و فهرستشان کوتاه می‌ماند.
+ *
+ * @param string $filter
+ * @return array{mode:string,ids:int[]}
+ */
+function faktorak_get_doc_type_id_constraint( $filter ) {
+    if ( 'simple' === $filter ) {
+        return array(
+            'mode' => 'exclude',
+            'ids'  => array_values(
+                array_unique(
+                    array_merge(
+                        faktorak_get_doc_type_order_ids( 'official' ),
+                        faktorak_get_doc_type_order_ids( 'proforma' )
+                    )
+                )
+            ),
+        );
+    }
+
+    return array(
+        'mode' => 'include',
+        'ids'  => faktorak_get_doc_type_order_ids( $filter ),
+    );
+}
+
+/**
+ * کشویی فیلتر را کنار بقیهٔ فیلترهای فهرست سفارش‌ها چاپ می‌کند.
+ *
+ * @param string $order_type
+ * @param string $which top|bottom — فقط بالای جدول چاپ می‌شود تا تکراری نشود.
+ * @return void
+ */
+function faktorak_render_doc_type_filter( $order_type = '', $which = 'top' ) {
+    if ( 'bottom' === $which ) {
+        return;
+    }
+
+    $selected = faktorak_get_active_doc_type_filter();
+    ?>
+    <select name="faktorak_doc_type" id="faktorak_doc_type">
+        <option value=""><?php esc_html_e( 'همهٔ انواع سند', 'faktorak' ); ?></option>
+        <?php foreach ( faktorak_get_doc_type_filter_options() as $filter_key => $filter_label ) : ?>
+            <option value="<?php echo esc_attr( $filter_key ); ?>"<?php selected( $selected, $filter_key ); ?>><?php echo esc_html( $filter_label ); ?></option>
+        <?php endforeach; ?>
+    </select>
+    <?php
+}
+
+/**
+ * همان فیلتر برای فهرست سفارش‌های حالت قدیمی (جدول‌های wp_posts).
+ *
+ * @param string $post_type
+ * @return void
+ */
+function faktorak_render_doc_type_filter_legacy( $post_type ) {
+    if ( 'shop_order' !== $post_type ) {
+        return;
+    }
+
+    faktorak_render_doc_type_filter( $post_type, 'top' );
+}
+
+/**
+ * اعمال فیلتر روی کوئری فهرست سفارش‌ها در حالت HPOS.
+ *
+ * @param array $query_args
+ * @return array
+ */
+function faktorak_filter_orders_query_by_doc_type( $query_args ) {
+    $filter = faktorak_get_requested_doc_type_filter();
+    if ( '' === $filter ) {
+        return $query_args;
+    }
+
+    $constraint = faktorak_get_doc_type_id_constraint( $filter );
+
+    if ( 'exclude' === $constraint['mode'] ) {
+        $existing = isset( $query_args['post__not_in'] ) ? (array) $query_args['post__not_in'] : array();
+        $query_args['post__not_in'] = array_values( array_unique( array_merge( $existing, $constraint['ids'] ) ) );
+
+        return $query_args;
+    }
+
+    // آرایهٔ خالی در post__in نادیده گرفته می‌شود و همهٔ سفارش‌ها را نشان می‌دهد؛
+    // با شناسهٔ ۰ نتیجه عمدا خالی می‌ماند.
+    $ids = empty( $constraint['ids'] ) ? array( 0 ) : $constraint['ids'];
+
+    if ( isset( $query_args['post__in'] ) && ! empty( $query_args['post__in'] ) ) {
+        $ids = array_intersect( (array) $query_args['post__in'], $ids );
+        $ids = empty( $ids ) ? array( 0 ) : array_values( $ids );
+    }
+
+    $query_args['post__in'] = $ids;
+
+    return $query_args;
+}
+
+/**
+ * اعمال فیلتر روی کوئری فهرست سفارش‌ها در حالت قدیمی.
+ *
+ * @param WP_Query $query
+ * @return void
+ */
+function faktorak_filter_legacy_orders_query_by_doc_type( $query ) {
+    if ( ! is_admin() || ! $query->is_main_query() ) {
+        return;
+    }
+
+    if ( 'shop_order' !== $query->get( 'post_type' ) ) {
+        return;
+    }
+
+    $filter = faktorak_get_requested_doc_type_filter();
+    if ( '' === $filter ) {
+        return;
+    }
+
+    $constraint = faktorak_get_doc_type_id_constraint( $filter );
+
+    if ( 'exclude' === $constraint['mode'] ) {
+        $existing = (array) $query->get( 'post__not_in' );
+        $query->set( 'post__not_in', array_values( array_unique( array_merge( $existing, $constraint['ids'] ) ) ) );
+
+        return;
+    }
+
+    $ids = empty( $constraint['ids'] ) ? array( 0 ) : $constraint['ids'];
+
+    $existing_in = (array) $query->get( 'post__in' );
+    if ( ! empty( $existing_in ) ) {
+        $ids = array_intersect( $existing_in, $ids );
+        $ids = empty( $ids ) ? array( 0 ) : array_values( $ids );
+    }
+
+    $query->set( 'post__in', $ids );
+}
+
 function faktorak_register_orders_bulk_print_actions( $actions ) {
     if ( ! is_array( $actions ) ) {
         $actions = array();
@@ -2266,7 +2916,8 @@ function faktorak_handle_orders_bulk_print_action( $redirect_to, $doaction, $ord
         'print_type' => $print_type,
     );
 
-    set_transient( $key, $payload, 10 * MINUTE_IN_SECONDS );
+    // نیم ساعت: چاپ چند ده سند و بازکردن پنجرهٔ چاپ گاهی طول می‌کشد.
+    set_transient( $key, $payload, 30 * MINUTE_IN_SECONDS );
 
     // از پارامتر اختصاصی faktorak_do به‌جای action استفاده می‌کنیم، چون هستهٔ وردپرس/ووکامرس
     // هنگام redirect پس از bulk action پارامتر action را از URL حذف می‌کند و صفحه سفید می‌شود.
@@ -2309,9 +2960,14 @@ function faktorak_handle_bulk_print_orders() {
         wp_die( esc_html__( 'درخواست چاپ نامعتبر است.', 'faktorak' ) );
     }
 
-    $key     = 'faktorak_bulk_print_orders_' . $token;
+    $key = 'faktorak_bulk_print_orders_' . $token;
+
+    // توکن عمداً پاک نمی‌شود تا صفحهٔ چاپ قابل رفرش باشد. پیش از این با اولین بار
+    // خوانده‌شدن حذف می‌شد و یک رفرش ساده پیام «اطلاعات چاپ منقضی شده» می‌داد.
+    // امنیت اینجا به یک‌بارمصرف بودن توکن وابسته نیست: دسترسی مدیریت سفارش‌ها،
+    // nonce، و تطبیق user_id در چند خط بعد هر سه بررسی می‌شوند. توکن خودش هم با
+    // انقضای ترنزینت از بین می‌رود.
     $payload = get_transient( $key );
-    delete_transient( $key );
 
     if ( ! is_array( $payload ) || empty( $payload['order_ids'] ) ) {
         wp_die( esc_html__( 'اطلاعات چاپ منقضی شده یا معتبر نیست.', 'faktorak' ) );
@@ -2345,7 +3001,7 @@ function faktorak_enqueue_admin_styles($hook) {
             'faktorak-export-admin',
             plugin_dir_url( __FILE__ ) . '../assets/js/order-export-admin.js',
             array( 'jquery' ),
-            defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0',
+            faktorak_asset_ver( 'js/order-export-admin.js' ),
             true
         );
         wp_localize_script(
@@ -2358,6 +3014,9 @@ function faktorak_enqueue_admin_styles($hook) {
     $is_manual_page   = ( false !== strpos( (string) $hook, 'faktorak-manual-invoices' ) );
     $screen           = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
     $is_order_screen  = ( $screen && in_array( $screen->id, array( 'shop_order', 'woocommerce_page_wc-orders' ), true ) );
+    // صفحهٔ فهرست سفارش‌ها: در حالت HPOS شناسه woocommerce_page_wc-orders است و در
+    // حالت قدیمی edit-shop_order؛ شناسهٔ shop_order مربوط به صفحهٔ ویرایش تک سفارش است.
+    $is_orders_list   = ( $screen && in_array( $screen->id, array( 'edit-shop_order', 'woocommerce_page_wc-orders' ), true ) );
     $manual_css_file  = plugin_dir_path( __FILE__ ) . '../assets/css/manual-invoice-admin.css';
     $admin_css_file   = plugin_dir_path( __FILE__ ) . '../assets/css/admin-ui.css';
     $manual_js_file   = plugin_dir_path( __FILE__ ) . '../assets/js/manual-invoice-admin.js';
@@ -2416,6 +3075,16 @@ function faktorak_enqueue_admin_styles($hook) {
         );
     }
 
+    if ( $is_orders_list ) {
+        wp_enqueue_script(
+            'faktorak-orders-bulk-print',
+            plugin_dir_url( __FILE__ ) . '../assets/js/orders-bulk-print.js',
+            array(),
+            faktorak_asset_ver( 'js/orders-bulk-print.js' ),
+            true
+        );
+    }
+
     if ( $is_order_screen ) {
         wp_enqueue_script(
             'faktorak-qrcodejs',
@@ -2428,7 +3097,7 @@ function faktorak_enqueue_admin_styles($hook) {
             'faktorak-qr-render',
             plugin_dir_url( __FILE__ ) . '../assets/js/qr-render.js',
             array( 'faktorak-qrcodejs' ),
-            '1.0.0',
+            faktorak_asset_ver( 'js/qr-render.js' ),
             true
         );
     }
@@ -2448,7 +3117,7 @@ function faktorak_enqueue_print_script() {
             'faktorak-print',
             faktorak_get_assets_url() . 'js/faktorak-print.js',
             array(),
-            defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0',
+            faktorak_asset_ver( 'js/faktorak-print.js' ),
             true
         );
     }
@@ -2475,7 +3144,7 @@ function faktorak_enqueue_print_assets( $context ) {
             'faktorak-invoice-thermal',
             $assets_url . 'css/invoice-template-thermal.css',
             array( 'faktorak-custom-fonts' ),
-            defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0'
+            faktorak_asset_ver( 'css/invoice-template-thermal.css' )
         );
         return;
     }
@@ -2508,7 +3177,7 @@ function faktorak_enqueue_print_assets( $context ) {
             'faktorak-qr-render',
             $assets_url . 'js/qr-render.js',
             array( 'faktorak-qrcodejs' ),
-            '1.0.0',
+            faktorak_asset_ver( 'js/qr-render.js' ),
             true
         );
         return;
@@ -2519,7 +3188,7 @@ function faktorak_enqueue_print_assets( $context ) {
             'faktorak-invoice-modern',
             $assets_url . 'css/invoice-template-modern.css',
             array( 'faktorak-custom-fonts' ),
-            '1.0.0'
+            faktorak_asset_ver( 'css/invoice-template-modern.css' )
         );
         wp_enqueue_script(
             'faktorak-qrcodejs',
@@ -2532,7 +3201,7 @@ function faktorak_enqueue_print_assets( $context ) {
             'faktorak-qr-render',
             $assets_url . 'js/qr-render.js',
             array( 'faktorak-qrcodejs' ),
-            '1.0.0',
+            faktorak_asset_ver( 'js/qr-render.js' ),
             true
         );
         return;
@@ -2542,7 +3211,7 @@ function faktorak_enqueue_print_assets( $context ) {
         'faktorak-invoice-classic',
         $assets_url . 'css/invoice-template.css',
         array( 'faktorak-custom-fonts' ),
-        '1.0.0'
+        faktorak_asset_ver( 'css/invoice-template.css' )
     );
 }
 
@@ -2664,7 +3333,7 @@ function faktorak_enqueue_frontend_styles() {
         'faktorak-frontend-ui',
         plugin_dir_url( __FILE__ ) . '../assets/css/frontend-ui.css',
         array( 'faktorak-custom-fonts' ),
-        defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0'
+        faktorak_asset_ver( 'css/frontend-ui.css' )
     );
 }
 
@@ -3007,7 +3676,7 @@ function faktorak_maybe_render_checkout_proforma_cta() {
         'faktorak-proforma-checkout',
         plugin_dir_url( __FILE__ ) . '../assets/js/proforma-checkout.js',
         array(),
-        defined( 'FAKTORAK_VERSION' ) ? FAKTORAK_VERSION : '1.0.0',
+        faktorak_asset_ver( 'js/proforma-checkout.js' ),
         true
     );
     ?>

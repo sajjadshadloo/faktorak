@@ -28,6 +28,10 @@ body {
   border-bottom: 1px solid #e5e7eb;
   margin-bottom: 16px;
 }
+/* بدون لوگو: ستون وسط حذف شده، پس هدر دوستونه می‌شود */
+.header-grid.fak-no-logo {
+  grid-template-columns: 1fr auto;
+}
 .shop-meta {
   text-align: right;
   line-height: 1.9;
@@ -216,6 +220,11 @@ th.final {
 .print-buttons {
   text-align: center;
 }
+/* دکمهٔ کپی یک <button> واقعی است؛ برخلاف <a> فونت را از body ارث نمی‌برد. */
+button.button {
+  font: inherit;
+  line-height: 1.8;
+}
 .button {
   background: #153677;
   color: #fff;
@@ -235,7 +244,8 @@ th.final {
     margin: 10px auto;
     padding: 5px;
   }
-  .header-grid {
+  .header-grid,
+  .header-grid.fak-no-logo {
     grid-template-columns: 1fr;
     gap: 10px;
     text-align: center;
@@ -298,4 +308,14 @@ th.final {
     margin: 0 auto;
     width: 100%;
   }
+}
+
+/* کد محصول زیر نام کالا؛ خط جدا می‌گیرد تا نام را هل ندهد. */
+.fak-item-sku {
+  display: block;
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 11px;
+  direction: ltr;
+  text-align: right;
 }

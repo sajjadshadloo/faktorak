@@ -130,6 +130,7 @@ $has_signature     = $show_signature_field
       ?>
       <?php if ( $payment_url ) : ?>
       <a href="<?php echo esc_url($payment_url); ?>" class="fak-btn">پرداخت</a>
+      <?php faktorak_render_copy_payment_link_button( $payment_url, 'fak-btn outline' ); ?>
       <?php endif; ?>
       <a href="<?php echo esc_url($back_url); ?>" class="fak-btn outline">بازگشت</a>
     </div>
@@ -252,10 +253,17 @@ $has_signature     = $show_signature_field
         ?>
         <tr>
           <td class="text-right">
-            <?php echo wp_kses_post( $name ); ?>
-            <?php if ( $meta_html ): ?>
-              <div style="color:var(--fak-muted); font-size:12px; margin-top:4px"><?php echo wp_kses_post( $meta_html ); ?></div>
-            <?php endif; ?>
+            <?php $fak_item_image = faktorak_get_order_item_image_html( $item ); ?>
+            <div class="fak-item-cell<?php echo $fak_item_image ? ' has-image' : ''; ?>">
+              <?php echo wp_kses_post( $fak_item_image ); ?>
+              <div class="fak-item-body">
+                <?php echo wp_kses_post( $name ); ?>
+                <?php echo wp_kses_post( faktorak_get_order_item_sku_html( $item, 'modern' ) ); ?>
+                <?php if ( $meta_html ): ?>
+                  <div style="color:var(--fak-muted); font-size:12px; margin-top:4px"><?php echo wp_kses_post( $meta_html ); ?></div>
+                <?php endif; ?>
+              </div>
+            </div>
           </td>
           <td><?php echo esc_html( wc_format_decimal($qty, 0) ); ?></td>
           <?php if ( $show_item_unit_price ) : ?>

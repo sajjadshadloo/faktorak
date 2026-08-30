@@ -235,7 +235,13 @@ table.fak-items {
   margin-bottom: 12px;
 }
 .fak-btn {
-  display: inline-block;
+  /* <button> فونت را از والد ارث نمی‌برد ولی <a> می‌برد؛ بدون این، دکمه‌های چاپ و
+     کپی با فونت پیش‌فرض مرورگر و دکمه‌های پرداخت/بازگشت با Estedad رندر می‌شدند. */
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   padding: 10px 14px;
   border-radius: 10px;
   text-decoration: none;
@@ -308,4 +314,33 @@ table.fak-items {
     margin: 0;
     padding: 0;
   }
+}
+
+/* کد محصول زیر نام کالا. */
+.fak-item-sku {
+  display: block;
+  margin-top: 3px;
+  color: var(--fak-muted);
+  font-size: 11px;
+  direction: ltr;
+}
+
+/* سلول کالا: بدون عکس دقیقا مثل قبل رندر می‌شود، پس فاکتورهای فعلی تغییری نمی‌کنند. */
+.fak-item-cell.has-image {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.fak-item-cell.has-image .fak-item-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.fak-item-image {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border: 1px solid var(--fak-border);
+  border-radius: 6px;
+  background: #fff;
 }

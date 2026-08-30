@@ -134,7 +134,7 @@ $tax_total            = (float) $order->get_total_tax() + $manual_tax_total;
           $unit_price = $quantity > 0 ? $line_total / $quantity : $line_total;
           ?>
           <tr>
-            <td class="col-name"><?php echo function_exists( 'faktorak_get_order_item_name_html' ) ? wp_kses_post( faktorak_get_order_item_name_html( $item ) ) : esc_html( $item->get_name() ); ?></td>
+            <td class="col-name"><?php echo function_exists( 'faktorak_get_order_item_name_html' ) ? wp_kses_post( faktorak_get_order_item_name_html( $item ) ) : esc_html( $item->get_name() ); ?><?php echo wp_kses_post( faktorak_get_order_item_sku_html( $item, 'thermal' ) ); ?></td>
             <td class="col-qty"><?php echo esc_html( $quantity ); ?></td>
             <?php if ( $show_item_unit_price ) : ?><td class="col-price"><?php echo esc_html( $faktorak_thermal_money( $unit_price ) ); ?></td><?php endif; ?>
             <td class="col-total"><?php echo esc_html( $faktorak_thermal_money( $line_total ) ); ?></td>

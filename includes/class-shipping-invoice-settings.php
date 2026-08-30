@@ -42,6 +42,7 @@ class Faktorak_Shipping_Invoice_Settings {
             'checkout_map_display_mode' => 'automatic',
             'enable_item_list'        => 'no',
             'enable_official_invoice' => 'no',
+            'enable_item_images'      => 'no',
             'company_legal_name'      => '',
             'company_national_id'     => '',
             'company_economic_code'   => '',
@@ -100,6 +101,7 @@ class Faktorak_Shipping_Invoice_Settings {
         add_settings_field( 'checkout_map_display_mode', '', array( $this, 'checkout_map_display_mode_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_item_list', '', array( $this, 'enable_item_list_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_official_invoice', '', array( $this, 'enable_official_invoice_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'enable_item_images', '', array( $this, 'enable_item_images_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'print_fields', '', array( $this, 'print_fields_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
     }
 
@@ -136,6 +138,7 @@ class Faktorak_Shipping_Invoice_Settings {
             : 'automatic';
         $s['enable_item_list']        = isset( $input['enable_item_list'] ) ? 'yes' : 'no';
         $s['enable_official_invoice'] = isset( $input['enable_official_invoice'] ) ? 'yes' : 'no';
+        $s['enable_item_images']      = isset( $input['enable_item_images'] ) ? 'yes' : 'no';
         $s['company_legal_name']      = sanitize_text_field( $input['company_legal_name'] ?? '' );
         $s['company_national_id']     = sanitize_text_field( $input['company_national_id'] ?? '' );
         $s['company_economic_code']   = sanitize_text_field( $input['company_economic_code'] ?? '' );
@@ -248,6 +251,7 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <?php $this->enable_checkout_map_html(); ?>
                                 <?php $this->checkout_map_display_mode_html(); ?>
                                 <?php $this->enable_item_list_html(); ?>
+                                <?php $this->enable_item_images_html(); ?>
                                 <?php $this->enable_official_invoice_html(); ?>
                                 <?php $this->official_invoice_identity_html(); ?>
                             </div>
@@ -267,6 +271,7 @@ class Faktorak_Shipping_Invoice_Settings {
                                     'enable_proforma_invoice' => 'پیش‌فاکتور در سبد',
                                     'enable_checkout_map'     => 'نقشه تسویه‌حساب',
                                     'enable_item_list'        => 'لیست اقلام سفارش',
+                                    'enable_item_images'      => 'عکس کالا در فاکتور مدرن',
                                     'enable_official_invoice' => 'فاکتور رسمی',
                                 );
                                 foreach ( $summary_items as $setting_key => $summary_label ) :
@@ -429,6 +434,7 @@ class Faktorak_Shipping_Invoice_Settings {
     public function enable_checkout_map_html()     { $this->render_switch('enable_checkout_map',     'فعال‌سازی نقشه در صفحه تسویه‌حساب'); }
     public function enable_item_list_html()        { $this->render_switch('enable_item_list',        'فعال‌سازی لیست اقلام سفارش'); }
     public function enable_official_invoice_html() { $this->render_switch('enable_official_invoice', 'فعال‌سازی فاکتور رسمی (مالیاتی)'); }
+    public function enable_item_images_html()      { $this->render_switch('enable_item_images',      'نمایش عکس کالا در فاکتور مدرن'); }
 
     public function official_invoice_identity_html() {
         $enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
@@ -566,6 +572,7 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_checkout_map'     => 'انتخاب لوکیشن تحویل روی نقشه در صفحهٔ تسویه‌حساب.',
             'enable_item_list'        => 'خروجی لیست مینیمال اقلام سفارش فعال می‌شود.',
             'enable_official_invoice' => 'فیلدهای هویتی شرکت، اطلاعات مالیاتی و تب «فاکتور رسمی» در چاپ اضافه می‌شود.',
+            'enable_item_images'      => 'تصویر کوچک هر کالا کنار نامش در قالب مدرن نمایش داده می‌شود. فقط برای نمایش روی صفحه و PDF مناسب است؛ در چاپ کاغذی جوهر بیشتری می‌برد و در چاپ گروهی چند ده فاکتور، صفحه دیرتر آماده می‌شود. روی قالب حرارتی اثری ندارد.',
         );
         $description = isset( $descriptions[ $key ] ) ? $descriptions[ $key ] : '';
 

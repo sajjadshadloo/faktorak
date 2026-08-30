@@ -153,6 +153,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
     <button type="button" class="fak-official-button primary" data-faktorak-print="1">چاپ صورتحساب</button>
     <?php if ( $payment_url ) : ?>
       <a class="fak-official-button" href="<?php echo esc_url( $payment_url ); ?>">پرداخت</a>
+      <?php faktorak_render_copy_payment_link_button( $payment_url, 'fak-official-button' ); ?>
     <?php endif; ?>
     <a class="fak-official-button" href="<?php echo esc_url( $back_url ); ?>">بازگشت</a>
   </div>
@@ -193,7 +194,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
         <h2><span>۱</span> مشخصات فروشنده</h2>
         <div class="fak-official-party-grid">
           <?php if ( faktorak_field_visible( 'official', 'legal_name' ) && $seller['legal_name'] ) : ?>
-            <div><small>نام شخص حقوقی / حقیقی</small><strong><?php echo esc_html( $seller['legal_name'] ); ?></strong></div>
+            <div class="wide"><small>نام شخص حقوقی / حقیقی</small><strong><?php echo esc_html( $seller['legal_name'] ); ?></strong></div>
           <?php endif; ?>
           <?php if ( faktorak_field_visible( 'official', 'national_id' ) && $seller['national_id'] ) : ?>
             <div><small>شناسه ملی</small><strong dir="ltr"><?php echo esc_html( $seller['national_id'] ); ?></strong></div>
@@ -205,7 +206,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
             <div><small>شماره ثبت</small><strong dir="ltr"><?php echo esc_html( $seller['registration'] ); ?></strong></div>
           <?php endif; ?>
           <?php if ( $seller['postcode'] ) : ?><div><small>کد پستی</small><strong dir="ltr"><?php echo esc_html( $seller['postcode'] ); ?></strong></div><?php endif; ?>
-          <?php if ( $seller['address'] ) : ?><div class="wide"><small>نشانی</small><strong><?php echo esc_html( $seller['address'] ); ?></strong></div><?php endif; ?>
+          <?php if ( $seller['address'] ) : ?><div class="wide address"><small>نشانی</small><strong><?php echo esc_html( $seller['address'] ); ?></strong></div><?php endif; ?>
           <?php if ( $seller['phone'] ) : ?><div><small>تلفن</small><strong dir="ltr"><?php echo esc_html( $seller['phone'] ); ?></strong></div><?php endif; ?>
           <?php if ( $seller['email'] ) : ?><div class="email"><small>ایمیل</small><strong dir="ltr"><?php echo esc_html( $seller['email'] ); ?></strong></div><?php endif; ?>
         </div>
@@ -214,7 +215,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
       <article class="fak-official-party">
         <h2><span>۲</span> مشخصات خریدار</h2>
         <div class="fak-official-party-grid">
-          <?php if ( $buyer['name'] ) : ?><div><small>نام شخص حقوقی / حقیقی</small><strong><?php echo esc_html( $buyer['name'] ); ?></strong></div><?php endif; ?>
+          <?php if ( $buyer['name'] ) : ?><div class="wide"><small>نام شخص حقوقی / حقیقی</small><strong><?php echo esc_html( $buyer['name'] ); ?></strong></div><?php endif; ?>
           <?php if ( faktorak_field_visible( 'official', 'buyer_national_id' ) && $buyer['national_id'] ) : ?>
             <div><small>شناسه ملی / کد ملی</small><strong dir="ltr"><?php echo esc_html( $buyer['national_id'] ); ?></strong></div>
           <?php endif; ?>
@@ -223,7 +224,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
           <?php endif; ?>
           <?php if ( $buyer['postcode'] ) : ?><div><small>کد پستی</small><strong dir="ltr"><?php echo esc_html( $buyer['postcode'] ); ?></strong></div><?php endif; ?>
           <?php if ( $buyer['phone'] ) : ?><div><small>تلفن</small><strong dir="ltr"><?php echo esc_html( $buyer['phone'] ); ?></strong></div><?php endif; ?>
-          <?php if ( $buyer['address'] ) : ?><div class="wide"><small>نشانی</small><strong><?php echo esc_html( $buyer['address'] ); ?></strong></div><?php endif; ?>
+          <?php if ( $buyer['address'] ) : ?><div class="wide address"><small>نشانی</small><strong><?php echo esc_html( $buyer['address'] ); ?></strong></div><?php endif; ?>
           <?php if ( $buyer['email'] ) : ?><div class="email"><small>ایمیل</small><strong dir="ltr"><?php echo esc_html( $buyer['email'] ); ?></strong></div><?php endif; ?>
         </div>
       </article>
@@ -259,7 +260,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
               ?>
               <tr>
                 <td><?php echo esc_html( (string) $row ); ?></td>
-                <td class="description"><?php echo function_exists( 'faktorak_get_order_item_name_html' ) ? wp_kses_post( faktorak_get_order_item_name_html( $item ) ) : esc_html( $item->get_name() ); ?></td>
+                <td class="description"><?php echo function_exists( 'faktorak_get_order_item_name_html' ) ? wp_kses_post( faktorak_get_order_item_name_html( $item ) ) : esc_html( $item->get_name() ); ?><?php echo wp_kses_post( faktorak_get_order_item_sku_html( $item, 'official' ) ); ?></td>
                 <td><?php echo esc_html( (string) $quantity ); ?></td>
                 <td><?php echo wp_kses_post( $price( $unit_price ) ); ?></td>
                 <td><?php echo wp_kses_post( $price( $line_discount ) ); ?></td>

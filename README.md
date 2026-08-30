@@ -2,7 +2,7 @@
 
 افزونه فارسی صدور و چاپ فاکتور، پیش‌فاکتور، رسید حرارتی، برچسب پستی و مدیریت خروجی‌های ووکامرس.
 
-[![Version](https://img.shields.io/badge/version-1.7.0-153677)](https://github.com/sajjadshadloo/faktorak/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.7.1-153677)](https://github.com/sajjadshadloo/faktorak/releases/latest)
 [![WordPress](https://img.shields.io/badge/WordPress-5.0%2B-21759b?logo=wordpress)](https://wordpress.org)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-3.0%2B-96588a?logo=woocommerce)](https://woocommerce.com)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php)](https://www.php.net)

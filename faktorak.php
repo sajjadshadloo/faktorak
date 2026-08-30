@@ -3,7 +3,7 @@
  Plugin Name: فاکتورک (Faktorak)
  Plugin URI: https://sajjadshadloo.ir/product/faktorak-plugin/
  Description: افزونه فاکتور و برچسب پستی برای فروشگاه‌های ووکامرسی - این افزونه امکانات چاپ فاکتور، برچسب پستی و مدیریت سفارشات را فراهم می‌کند.
- Version: 1.7.0
+ Version: 1.7.1
  Author: سجاد شادلو
  Author URI: https://sajjadshadloo.ir
  License: GPLv2 or later
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 // تعریف مسیر افزونه
 define( 'FAKTORAK_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FAKTORAK_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'FAKTORAK_VERSION', '1.7.0' );
+define( 'FAKTORAK_VERSION', '1.7.1' );
 define( 'FAKTORAK_SUPPORT_NAME', 'سجاد شادلو' );
 define( 'FAKTORAK_SUPPORT_SITE', 'https://sajjadshadloo.ir' );
 define( 'FAKTORAK_SUPPORT_PHONE', '' );

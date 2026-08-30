@@ -57,6 +57,9 @@ body {
 }
 
 .faktorak-batch-btn {
+  /* «بازگشت به سفارشات» یک <a> است و بدون این، زیرخط پیش‌فرض مرورگر را می‌گیرد. */
+  display: inline-block;
+  text-decoration: none;
   border: 1px solid #bdd2ef;
   border-radius: 10px;
   background: #eff6ff;
@@ -163,4 +166,10 @@ body.faktorak-batch-thermal .faktorak-batch-item {
     margin: 0 auto !important;
     box-sizing: border-box;
   }
+}
+
+.faktorak-batch-btn:hover,
+.faktorak-batch-btn:focus,
+.faktorak-batch-btn:active {
+  text-decoration: none;
 }

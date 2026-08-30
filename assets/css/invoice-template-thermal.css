@@ -230,3 +230,11 @@ body {
     display: none !important;
   }
 }
+
+/* کد محصول روی رسید حرارتی: عرض کاغذ کم است، پس خیلی ریز. */
+.fak-item-sku {
+  display: block;
+  margin-top: 1px;
+  font-size: 9px;
+  direction: ltr;
+}

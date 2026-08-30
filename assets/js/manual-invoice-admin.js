@@ -298,26 +298,55 @@ jQuery(function ($) {
       : discountValue;
     discount = Math.min(subtotal, Math.max(0, discount));
 
+    let extraFees = 0;
+    $('[name="extra_fee_amount[]"]').each(function () {
+      extraFees += Math.max(0, numericValue($(this).val()));
+    });
+
     const taxBase = Math.max(0, subtotal - discount);
     const taxValue = numericValue($('[name="tax_value"]').val());
     const taxType = $('[name="tax_type"]').val();
     const tax = taxType === "percent"
       ? taxBase * Math.max(0, taxValue) / 100
       : Math.max(0, taxValue);
-    const finalTotal = Math.max(0, taxBase + shipping + tax);
+    const finalTotal = Math.max(0, taxBase + shipping + extraFees + tax);
 
     $('[data-faktorak-total="subtotal"]').text(formatAmount(subtotal));
     $('[data-faktorak-total="shipping"]').text(formatAmount(shipping));
     $('[data-faktorak-total="discount"]').text(discount ? "−" + formatAmount(discount) : formatAmount(0));
+    $('[data-faktorak-total="extra-fees"]').text(formatAmount(extraFees));
     $('[data-faktorak-total="tax"]').text(formatAmount(tax));
     $('[data-faktorak-total="final"]').text(formatAmount(finalTotal));
   }
 
   $(document).on(
     "input change",
-    '[name="shipping_cost"], [name="discount_type"], [name="discount_value"], [name="tax_type"], [name="tax_value"]',
+    '[name="shipping_cost"], [name="discount_type"], [name="discount_value"], [name="tax_type"], [name="tax_value"], [name="extra_fee_amount[]"]',
     updateTotals
   );
+
+  // ردیف‌های هزینهٔ اضافه: افزودن/حذف
+  const $extraFees = $("#faktorak-extra-fees");
+
+  $("#faktorak-add-extra-fee").on("click", function (e) {
+    e.preventDefault();
+    const $row = $extraFees.find(".faktorak-extra-fee-row").first().clone();
+    $row.find("input").val("");
+    $extraFees.append($row);
+    $row.find('[name="extra_fee_label[]"]').trigger("focus");
+  });
+
+  $extraFees.on("click", ".faktorak-remove-extra-fee", function (e) {
+    e.preventDefault();
+    const $rows = $extraFees.find(".faktorak-extra-fee-row");
+    if ($rows.length > 1) {
+      $(this).closest(".faktorak-extra-fee-row").remove();
+    } else {
+      // آخرین ردیف حذف نمی‌شود، فقط خالی می‌شود تا فرم بدون ردیف نماند
+      $rows.find("input").val("");
+    }
+    updateTotals();
+  });
 
   $("#faktorak-doc-type").on("change", function () {
     $(".faktorak-official-buyer-fields").prop("hidden", $(this).val() !== "official");

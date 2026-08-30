@@ -34,12 +34,8 @@ $batch_paper_type = isset( $batch_paper_type ) ? $batch_paper_type : 'sheet';
       <section class="faktorak-batch-item">
         <div class="faktorak-batch-item-head">
           <?php
-          $doc_label = 'فاکتور';
-          if ( 'label' === $print_type ) {
-              $doc_label = 'برچسب';
-          } elseif ( 'thermal' === $print_type ) {
-              $doc_label = 'رسید حرارتی';
-          }
+          // برچسب از سمت PHP می‌آید تا «فاکتور رسمی» و «پیش‌فاکتور» هم تفکیک شوند.
+          $doc_label = isset( $document['doc_label'] ) ? $document['doc_label'] : 'فاکتور';
           echo esc_html( '#' . $document['order_number'] . ' - ' . $doc_label );
           ?>
         </div>

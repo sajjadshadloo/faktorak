@@ -78,13 +78,13 @@ $show_package_note       = faktorak_field_visible( 'label', 'package_note' );
     <div class="label-wrapper">
         <div class="label-inner">
 
-            <div class="shop-logo">
-                <?php if ( $show_logo && ! empty( $logo_url ) ) : ?>
+            <?php if ( $show_logo && ! empty( $logo_url ) ) : ?>
+                <div class="shop-logo">
                     <div class="logo-box">
                         <img class="faktorak-no-lazy no-lazy" src="<?php echo esc_url($logo_url); ?>" alt="لوگو" loading="eager" decoding="sync" fetchpriority="high" data-no-lazy="1">
                     </div>
-                <?php endif; ?>
-            </div>
+                </div>
+            <?php endif; ?>
 
             <table class="table-bordered">
                 <tbody>
