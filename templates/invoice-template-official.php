@@ -145,7 +145,7 @@ $payment_url = $order->is_paid() ? '' : faktorak_get_order_payment_url( $order_i
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>صورتحساب رسمی (<?php echo esc_html( $order_number ); ?>)</title>
-  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-official' ) ); ?>
+  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-official', 'faktorak-invoice-paper' ) ); ?>
   <?php wp_print_head_scripts(); ?>
 </head>
 <body class="faktorak-scope faktorak-official-page">

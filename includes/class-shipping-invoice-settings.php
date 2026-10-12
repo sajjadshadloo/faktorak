@@ -34,6 +34,11 @@ class Faktorak_Shipping_Invoice_Settings {
             'admin_note'              => '',
             // پیش‌فرض جدید: قالب کلاسیک (سازگار با قدیمی‌ها)
             'invoice_template'        => 'classic',
+            // قالب برچسب پستی؛ افزونه‌های جانبی می‌توانند با فیلتر گزینه اضافه کنند.
+            'label_template'          => 'standard',
+            // قالب فاکتور رسمی و رسید حرارتی؛ مثل invoice_template/label_template با فیلتر قابل‌گسترش‌اند.
+            'official_template'       => 'official',
+            'thermal_template'        => 'thermal',
             'signature_url'           => '',
             'enable_signature'        => 'no',
             'show_user_buttons'       => 'no',
@@ -93,6 +98,9 @@ class Faktorak_Shipping_Invoice_Settings {
         add_settings_field( 'sender_url', '', array( $this, 'sender_url_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'admin_note', '', array( $this, 'admin_note_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'invoice_template', '', array( $this, 'invoice_template_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'label_template', '', array( $this, 'label_template_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'official_template', '', array( $this, 'official_template_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
+        add_settings_field( 'thermal_template', '', array( $this, 'thermal_template_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'signature_url', '', array( $this, 'signature_url_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'enable_signature', '', array( $this, 'enable_signature_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
         add_settings_field( 'show_user_buttons', '', array( $this, 'show_user_buttons_html' ), 'shipping-invoice-settings', self::SETTINGS_SECTION );
@@ -116,16 +124,33 @@ class Faktorak_Shipping_Invoice_Settings {
         $s['sender_url']              = esc_url_raw( $input['sender_url'] ?? '' );
         $s['admin_note']              = sanitize_textarea_field( $input['admin_note'] ?? '' );
 
-        // ✅ فقط مقادیر مجاز + نگاشت template-1 -> classic (سازگاری عقب‌رو)
-        $allowed_templates = array('modern', 'classic', 'template-1');
-        $selected_template = sanitize_text_field( $input['invoice_template'] ?? 'classic' );
-        if ( ! in_array( $selected_template, $allowed_templates, true ) ) {
+        // ✅ فقط مقادیر مجاز (داخلی + آنچه افزونه‌های جانبی با فیلتر افزوده‌اند) + نگاشت template-1 -> classic
+        $selected_template = sanitize_key( $input['invoice_template'] ?? 'classic' );
+        if ( 'template-1' === $selected_template ) {
             $selected_template = 'classic';
         }
-        if ( $selected_template === 'template-1' ) {
+        if ( ! array_key_exists( $selected_template, $this->get_invoice_template_choices() ) ) {
             $selected_template = 'classic';
         }
         $s['invoice_template'] = $selected_template;
+
+        $selected_label = sanitize_key( $input['label_template'] ?? 'standard' );
+        if ( ! array_key_exists( $selected_label, $this->get_label_template_choices() ) ) {
+            $selected_label = 'standard';
+        }
+        $s['label_template'] = $selected_label;
+
+        $selected_official = sanitize_key( $input['official_template'] ?? 'official' );
+        if ( ! array_key_exists( $selected_official, $this->get_official_template_choices() ) ) {
+            $selected_official = 'official';
+        }
+        $s['official_template'] = $selected_official;
+
+        $selected_thermal = sanitize_key( $input['thermal_template'] ?? 'thermal' );
+        if ( ! array_key_exists( $selected_thermal, $this->get_thermal_template_choices() ) ) {
+            $selected_thermal = 'thermal';
+        }
+        $s['thermal_template'] = $selected_thermal;
 
         $s['signature_url']           = esc_url_raw( $input['signature_url'] ?? '' );
         $s['enable_signature']        = isset( $input['enable_signature'] ) ? 'yes' : 'no';
@@ -236,6 +261,9 @@ class Faktorak_Shipping_Invoice_Settings {
                         <section class="fak-card fak-settings-card fak-settings-section">
                             <?php $this->render_section_heading( '۲', 'قالب فاکتور و امضا', 'قالب چاپ و تصویر امضا/مهر فروشنده را انتخاب کنید.' ); ?>
                             <?php $this->invoice_template_html(); ?>
+                            <?php $this->label_template_html(); ?>
+                            <?php $this->official_template_html(); ?>
+                            <?php $this->thermal_template_html(); ?>
                             <div class="fak-signature-field">
                                 <span class="fak-field-label">تصویر امضا / مهر</span>
                                 <?php $this->signature_url_html(); ?>
@@ -327,11 +355,14 @@ class Faktorak_Shipping_Invoice_Settings {
                             </div>
                         </aside>
 
-                        <aside class="fak-promo-card">
-                            <span class="fak-promo-kicker">فضای معرفی / تبلیغات</span>
-                            <div class="fak-promo-placeholder">بنر ۳۰۰×۲۵۰ یا لینک متنی</div>
-                            <p>جای پیشنهادی برای معرفی افزودنی جدید فاکتورک یا تبلیغ شریک تجاری — کم‌رنگ و در پایین سایدبار، بدون رقابت با تنظیمات اصلی.</p>
-                        </aside>
+                        <?php if ( ! Faktorak_Pro_Promotion::is_active() ) : ?>
+                            <aside class="fak-promo-card">
+                                <span class="fak-promo-kicker">فاکتورک پرو</span>
+                                <strong class="fak-promo-title">امکانات بیشتر برای مدیریت سفارش‌ها</strong>
+                                <p>حمل‌ونقل پیشرفته: هزینهٔ ارسال را بر اساس شهر، استان، وزن و مبلغ خرید تنظیم کن. به‌علاوه رهگیری مرسوله با پیامک خودکار، کارت‌به‌کارت با تأیید فیش، و قالب‌های پیشرفته فاکتور و برچسب.</p>
+                                <a class="fak-promo-action" href="<?php echo esc_url( Faktorak_Pro_Promotion::action_url() ); ?>"><?php echo esc_html( Faktorak_Pro_Promotion::action_label() ); ?></a>
+                            </aside>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -378,30 +409,164 @@ class Faktorak_Shipping_Invoice_Settings {
     public function sender_url_html()      { echo '<input type="url"   name="' . esc_attr( self::OPTION_NAME . '[sender_url]' ) . '"     value="' . esc_attr( $this->get_setting( 'sender_url' ) ) . '" class="regular-text" />'; }
     public function admin_note_html()      { echo '<textarea rows="4" name="' . esc_attr( self::OPTION_NAME . '[admin_note]' ) . '" class="large-text">' . esc_textarea( $this->get_setting( 'admin_note' ) ) . '</textarea><p class="description">در صورت فعال بودن «یادداشت‌ها»، این متن در فاکتور کلاسیک، مدرن و رسید حرارتی نمایش داده می‌شود.</p>'; }
 
+    /**
+     * فهرست قالب‌های فاکتور. افزونه‌های جانبی (مثل فاکتورک پرو) با فیلتر
+     * `faktorak_invoice_template_choices` گزینه اضافه می‌کنند؛ هر گزینه:
+     * key => [ 'label' => ..., 'description' => ..., 'edit_url' => ..., 'badge' => ... ]
+     */
+    public function get_invoice_template_choices() {
+        $choices = array(
+            'modern'  => array( 'label' => 'قالب مدرن (پیشنهادی)', 'description' => 'نسخهٔ جدید با رابط تمیز و پرینت بهینه.' ),
+            'classic' => array( 'label' => 'قالب کلاسیک', 'description' => 'همان قالب قبلی افزونه.' ),
+        );
+        return $this->normalize_template_choices( apply_filters( 'faktorak_invoice_template_choices', $choices ), $choices );
+    }
+
+    /**
+     * فهرست قالب‌های برچسب پستی (فیلتر `faktorak_label_template_choices`).
+     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     */
+    public function get_label_template_choices() {
+        $choices = array(
+            'standard' => array( 'label' => 'برچسب استاندارد', 'description' => 'همان برچسب پستی افزونه.' ),
+        );
+        return $this->normalize_template_choices( apply_filters( 'faktorak_label_template_choices', $choices ), $choices );
+    }
+
+    /**
+     * فهرست قالب‌های فاکتور رسمی (فیلتر `faktorak_official_template_choices`).
+     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     */
+    public function get_official_template_choices() {
+        $choices = array(
+            'official' => array( 'label' => 'فاکتور رسمی استاندارد', 'description' => 'همان قالب فاکتور رسمی افزونه.' ),
+        );
+        return $this->normalize_template_choices( apply_filters( 'faktorak_official_template_choices', $choices ), $choices );
+    }
+
+    /**
+     * فهرست قالب‌های رسید حرارتی (فیلتر `faktorak_thermal_template_choices`).
+     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     */
+    public function get_thermal_template_choices() {
+        $choices = array(
+            'thermal' => array( 'label' => 'رسید حرارتی استاندارد', 'description' => 'همان قالب رسید حرارتی افزونه.' ),
+        );
+        return $this->normalize_template_choices( apply_filters( 'faktorak_thermal_template_choices', $choices ), $choices );
+    }
+
+    private function normalize_template_choices( $choices, $builtin ) {
+        $out = array();
+        foreach ( (array) $choices as $key => $choice ) {
+            $key = sanitize_key( (string) $key );
+            if ( '' === $key || ! is_array( $choice ) || empty( $choice['label'] ) ) {
+                continue;
+            }
+            $out[ $key ] = array(
+                'label'       => sanitize_text_field( $choice['label'] ),
+                'description' => sanitize_text_field( $choice['description'] ?? '' ),
+                'edit_url'    => esc_url_raw( $choice['edit_url'] ?? '' ),
+                'badge'       => sanitize_text_field( $choice['badge'] ?? '' ),
+            );
+        }
+        // قالب‌های داخلی هیچ‌وقت با فیلتر حذف نمی‌شوند؛ فقط می‌توان به آن‌ها افزود.
+        foreach ( $builtin as $key => $choice ) {
+            if ( ! isset( $out[ $key ] ) ) {
+                $out = array( $key => $choice + array( 'edit_url' => '', 'badge' => '' ) ) + $out;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * یک تنظیم را ذخیره و کش داخلی را تازه می‌کند (برای افزونه‌های جانبی).
+     */
+    public function update_setting( $key, $value ) {
+        if ( ! isset( $this->default_settings[ $key ] ) ) {
+            return false;
+        }
+        $settings         = is_array( $this->settings ) ? $this->settings : array();
+        $settings[ $key ] = $value;
+        $this->settings   = $settings;
+        return update_option( self::OPTION_NAME, $settings );
+    }
+
     public function invoice_template_html() {
         // نگه‌داشت سازگاری با مقدار قدیمی template-1
-        $current = $this->get_setting('invoice_template');
-        if ($current === 'template-1') {
+        $current = $this->get_setting( 'invoice_template' );
+        if ( 'template-1' === $current ) {
             $current = 'classic';
         }
+        $choices = $this->get_invoice_template_choices();
+        if ( ! isset( $choices[ $current ] ) ) {
+            $current = 'classic';
+        }
+        $this->render_template_choices( 'invoice_template', 'قالب فاکتور', $choices, $current );
+    }
+
+    public function label_template_html() {
+        $choices = $this->get_label_template_choices();
+        if ( count( $choices ) < 2 ) {
+            return; // یک گزینه = انتخابی وجود ندارد؛ کنترل بی‌کار نمایش داده نمی‌شود.
+        }
+        $current = $this->get_setting( 'label_template' );
+        if ( ! isset( $choices[ $current ] ) ) {
+            $current = 'standard';
+        }
+        $this->render_template_choices( 'label_template', 'قالب برچسب پستی', $choices, $current );
+    }
+
+    /**
+     * فقط وقتی «فاکتور رسمی» روشن است دیده می‌شود (همان data-requires-official
+     * که admin-settings.js با تیک زدن/برداشتن سوییچ enable_official_invoice
+     * مخفی/آشکار می‌کند)، و فقط وقتی افزونهٔ جانبی گزینهٔ دومی اضافه کرده باشد.
+     */
+    public function official_template_html() {
+        $choices = $this->get_official_template_choices();
+        if ( count( $choices ) < 2 ) {
+            return;
+        }
+        $current = $this->get_setting( 'official_template' );
+        if ( ! isset( $choices[ $current ] ) ) {
+            $current = 'official';
+        }
+        $enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
+        echo '<div class="fak-official-template" data-requires-official' . ( $enabled ? '' : ' hidden' ) . '>';
+        $this->render_template_choices( 'official_template', 'قالب فاکتور رسمی', $choices, $current );
+        echo '</div>';
+    }
+
+    public function thermal_template_html() {
+        $choices = $this->get_thermal_template_choices();
+        if ( count( $choices ) < 2 ) {
+            return;
+        }
+        $current = $this->get_setting( 'thermal_template' );
+        if ( ! isset( $choices[ $current ] ) ) {
+            $current = 'thermal';
+        }
+        $this->render_template_choices( 'thermal_template', 'قالب رسید حرارتی', $choices, $current );
+    }
+
+    private function render_template_choices( $setting_key, $group_label, $choices, $current ) {
         ?>
-        <div class="fak-template-options" role="radiogroup" aria-label="قالب فاکتور">
-            <label class="fak-template-option">
-                <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[invoice_template]' ); ?>" value="modern" <?php checked( $current, 'modern' ); ?>>
-                <span class="fak-template-card">
-                    <span class="fak-template-title"><span class="fak-radio-mark"></span><strong>قالب مدرن (پیشنهادی)</strong></span>
-                    <span class="fak-template-preview" aria-hidden="true"></span>
-                    <span class="fak-template-desc">نسخهٔ جدید با رابط تمیز و پرینت بهینه.</span>
-                </span>
-            </label>
-            <label class="fak-template-option">
-                <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[invoice_template]' ); ?>" value="classic" <?php checked( $current, 'classic' ); ?>>
-                <span class="fak-template-card">
-                    <span class="fak-template-title"><span class="fak-radio-mark"></span><strong>قالب کلاسیک</strong></span>
-                    <span class="fak-template-preview" aria-hidden="true"></span>
-                    <span class="fak-template-desc">همان قالب قبلی افزونه.</span>
-                </span>
-            </label>
+        <span class="fak-field-label"><?php echo esc_html( $group_label ); ?></span>
+        <div class="fak-template-options" role="radiogroup" aria-label="<?php echo esc_attr( $group_label ); ?>">
+            <?php foreach ( $choices as $key => $choice ) : ?>
+                <label class="fak-template-option">
+                    <input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[' . $setting_key . ']' ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( $current, $key ); ?>>
+                    <span class="fak-template-card">
+                        <span class="fak-template-title">
+                            <span class="fak-radio-mark"></span>
+                            <strong><?php echo esc_html( $choice['label'] ); ?></strong>
+                            <?php if ( ! empty( $choice['badge'] ) ) : ?><span class="fak-template-badge"><?php echo esc_html( $choice['badge'] ); ?></span><?php endif; ?>
+                        </span>
+                        <span class="fak-template-preview" aria-hidden="true"></span>
+                        <?php if ( ! empty( $choice['description'] ) ) : ?><span class="fak-template-desc"><?php echo esc_html( $choice['description'] ); ?></span><?php endif; ?>
+                        <?php if ( ! empty( $choice['edit_url'] ) ) : ?><a class="fak-template-edit" href="<?php echo esc_url( $choice['edit_url'] ); ?>">✎ ویرایش قالب</a><?php endif; ?>
+                    </span>
+                </label>
+            <?php endforeach; ?>
         </div>
         <?php
     }

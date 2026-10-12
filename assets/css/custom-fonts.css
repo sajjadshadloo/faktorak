@@ -16,7 +16,6 @@ body.shipping-invoice-settings_page_faktorak-manual-invoices-list #wpbody-conten
 .column-faktorak_actions,
 .column-faktorak_actions * {
     font-family: 'Estedad' !important;
-    font-weight: 400;
 }
 
 /* --- Styles for Leaflet Map on Checkout Page --- */

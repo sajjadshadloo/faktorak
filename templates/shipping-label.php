@@ -145,12 +145,12 @@ $show_package_note       = faktorak_field_visible( 'label', 'package_note' );
                             <?php endif; ?>
                         </td>
                     </tr>
-                    <?php if ( $show_package_note && '' !== $package_note ) : ?>
-                        <tr class="package-note-row">
+                    <?php if ( $show_package_note ) : ?>
+                        <tr class="package-note-row" data-faktorak-label-note-row<?php echo '' === $package_note ? ' hidden' : ''; ?>>
                             <td colspan="2">
                                 <div class="package-note">
                                     <span class="package-note-title">توضیحات مرسوله:</span>
-                                    <span><?php echo wp_kses_post( nl2br( esc_html( $package_note ) ) ); ?></span>
+                                    <span data-faktorak-label-note-preview><?php echo wp_kses_post( nl2br( esc_html( $package_note ) ) ); ?></span>
                                 </div>
                             </td>
                         </tr>

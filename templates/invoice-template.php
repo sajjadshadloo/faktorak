@@ -98,7 +98,7 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
 
-  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-classic' ) ); ?>
+  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-classic', 'faktorak-invoice-paper' ) ); ?>
   <?php wp_print_head_scripts(); ?>
 </head>
 <body class="faktorak-scope">

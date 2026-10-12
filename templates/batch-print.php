@@ -20,7 +20,7 @@ $batch_paper_type = isset( $batch_paper_type ) ? $batch_paper_type : 'sheet';
         <div class="faktorak-batch-meta">تعداد سند: <?php echo esc_html( (string) count( $documents ) ); ?></div>
       </div>
       <div class="faktorak-batch-toolbar-actions">
-        <button type="button" class="faktorak-batch-btn primary" data-faktorak-print="1">چاپ همه</button>
+        <button type="button" class="faktorak-batch-btn primary" <?php echo 'label' === $print_type ? 'data-faktorak-batch-label-print="1"' : 'data-faktorak-print="1"'; ?>>چاپ همه</button>
         <?php if ( ! empty( $batch_back_url ) ) : ?>
           <a class="faktorak-batch-btn" href="<?php echo esc_url( $batch_back_url ); ?>">بازگشت به سفارشات</a>
         <?php endif; ?>
@@ -33,11 +33,20 @@ $batch_paper_type = isset( $batch_paper_type ) ? $batch_paper_type : 'sheet';
     <?php foreach ( $documents as $index => $document ) : ?>
       <section class="faktorak-batch-item">
         <div class="faktorak-batch-item-head">
-          <?php
-          // برچسب از سمت PHP می‌آید تا «فاکتور رسمی» و «پیش‌فاکتور» هم تفکیک شوند.
-          $doc_label = isset( $document['doc_label'] ) ? $document['doc_label'] : 'فاکتور';
-          echo esc_html( '#' . $document['order_number'] . ' - ' . $doc_label );
-          ?>
+          <span class="faktorak-batch-item-title">
+            <?php
+            // برچسب از سمت PHP می‌آید تا «فاکتور رسمی» و «پیش‌فاکتور» هم تفکیک شوند.
+            $doc_label = isset( $document['doc_label'] ) ? $document['doc_label'] : 'فاکتور';
+            echo esc_html( '#' . $document['order_number'] . ' - ' . $doc_label );
+            ?>
+          </span>
+          <?php if ( 'label' === $print_type ) : ?>
+            <label class="faktorak-batch-note-editor">
+              <span>توضیح اختصاصی برچسب</span>
+              <input type="text" maxlength="500" value="<?php echo esc_attr( $document['label_note'] ); ?>" data-faktorak-label-note data-order-id="<?php echo esc_attr( (string) $document['order_id'] ); ?>" placeholder="مثلاً: شکستنی؛ با احتیاط حمل شود">
+              <small data-faktorak-label-note-status aria-live="polite"></small>
+            </label>
+          <?php endif; ?>
         </div>
         <div class="faktorak-batch-item-body">
           <?php echo $document['markup']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

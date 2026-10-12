@@ -3,7 +3,7 @@
  Plugin Name: فاکتورک (Faktorak)
  Plugin URI: https://sajjadshadloo.ir/product/faktorak-plugin/
  Description: افزونه فاکتور و برچسب پستی برای فروشگاه‌های ووکامرسی - این افزونه امکانات چاپ فاکتور، برچسب پستی و مدیریت سفارشات را فراهم می‌کند.
- Version: 1.7.1
+ Version: 1.7.3
  Author: سجاد شادلو
  Author URI: https://sajjadshadloo.ir
  License: GPLv2 or later
@@ -11,10 +11,10 @@
  Text Domain: faktorak
  Domain Path: /languages
  Requires at least: 5.0
- Tested up to: 7.0
+ Tested up to: 7.1
  Requires PHP: 7.4
  WC requires at least: 3.0
- WC Tested up to: 9.0
+ WC Tested up to: 11.2
  Tags: invoice, shipping-label, woocommerce, proforma, thermal-print
  */
 
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 // تعریف مسیر افزونه
 define( 'FAKTORAK_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FAKTORAK_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
-define( 'FAKTORAK_VERSION', '1.7.1' );
+define( 'FAKTORAK_VERSION', '1.7.3' );
 define( 'FAKTORAK_SUPPORT_NAME', 'سجاد شادلو' );
 define( 'FAKTORAK_SUPPORT_SITE', 'https://sajjadshadloo.ir' );
 define( 'FAKTORAK_SUPPORT_PHONE', '' );
@@ -36,6 +36,7 @@ require_once FAKTORAK_PLUGIN_DIR . 'includes/class-shipping-invoice-settings.php
 require_once FAKTORAK_PLUGIN_DIR . 'includes/class-faktorak-order-export.php';
 require_once FAKTORAK_PLUGIN_DIR . 'includes/class-faktorak-user-export.php';
 require_once FAKTORAK_PLUGIN_DIR . 'includes/class-faktorak-support-modal.php';
+require_once FAKTORAK_PLUGIN_DIR . 'includes/class-faktorak-pro-promotion.php';
 require_once FAKTORAK_PLUGIN_DIR . 'includes/functions.php';
 
 // بررسی وجود ووکامرس در زمان مناسب

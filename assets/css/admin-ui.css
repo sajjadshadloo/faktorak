@@ -1655,6 +1655,189 @@ body.toplevel_page_shipping-invoice-settings
   }
 }
 
+/* مودال جزئیات سفارش: بازطراحی صرفاً ظاهری و محدود به همین مودال */
+.faktorak-admin-page .faktorak-links-modal {
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+.faktorak-admin-page .faktorak-links-modal__dialog {
+  width: min(820px, 100%);
+  max-height: calc(100vh - 48px);
+  padding: 22px;
+  border: 1px solid #d8e2f0;
+  border-radius: 16px;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.26);
+}
+
+.faktorak-admin-page .faktorak-links-modal__head {
+  min-height: 42px;
+  margin: 0 0 18px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid #e6edf6;
+}
+
+.faktorak-admin-page .faktorak-links-modal__head h3 {
+  color: #172033;
+  font-size: 19px;
+  font-weight: 700 !important;
+}
+
+.faktorak-admin-page .faktorak-modal-close {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #d7e2f1 !important;
+  border-radius: 10px;
+  background: #f4f7fb !important;
+  color: #334155 !important;
+  font-size: 22px;
+  line-height: 1;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.faktorak-admin-page .faktorak-modal-close:hover,
+.faktorak-admin-page .faktorak-modal-close:focus-visible {
+  border-color: #153677 !important;
+  background: #153677 !important;
+  color: #fff !important;
+  outline: none;
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions .button {
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #153677 !important;
+  border-radius: 9px !important;
+  background: #153677 !important;
+  color: #fff !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  box-shadow: none !important;
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions .button:hover,
+.faktorak-admin-page .faktorak-links-modal__actions .button:focus-visible {
+  border-color: #0d285f !important;
+  background: #0d285f !important;
+  color: #fff !important;
+  outline: 3px solid rgba(21, 54, 119, .14);
+  outline-offset: 1px;
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions .button:active {
+  transform: translateY(1px);
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions .button-link-delete {
+  border-color: #fecaca !important;
+  background: #fff5f5 !important;
+  color: #b42318 !important;
+}
+
+.faktorak-admin-page .faktorak-links-modal__actions .button-link-delete:hover,
+.faktorak-admin-page .faktorak-links-modal__actions .button-link-delete:focus-visible {
+  border-color: #b42318 !important;
+  background: #b42318 !important;
+  color: #fff !important;
+}
+
+.faktorak-admin-page .faktorak-links-modal__links {
+  gap: 10px;
+}
+
+.faktorak-admin-page .faktorak-modal-link-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 132px;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #dfe7f1;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.faktorak-admin-page .faktorak-modal-link-row label {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600 !important;
+}
+
+.faktorak-admin-page .faktorak-modal-link-row .fak-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0 !important;
+  border: 1px solid #cbd7e6 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  color: #334155;
+  direction: ltr;
+  text-align: left;
+  box-shadow: none !important;
+}
+
+.faktorak-admin-page .faktorak-modal-link-row .fak-copy-btn,
+.faktorak-admin-page .faktorak-modal-link-row .faktorak-pay-copy-btn {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 !important;
+  padding: 7px 12px;
+  border: 1px solid #bfd2ef !important;
+  border-radius: 8px !important;
+  background: #eef5ff !important;
+  color: #153677 !important;
+  font-weight: 600 !important;
+}
+
+.faktorak-admin-page .faktorak-modal-link-row .fak-copy-btn:hover,
+.faktorak-admin-page .faktorak-modal-link-row .fak-copy-btn:focus-visible,
+.faktorak-admin-page .faktorak-modal-link-row .faktorak-pay-copy-btn:hover,
+.faktorak-admin-page .faktorak-modal-link-row .faktorak-pay-copy-btn:focus-visible {
+  border-color: #153677 !important;
+  background: #153677 !important;
+  color: #fff !important;
+  outline: none;
+}
+
+@media (max-width: 782px) {
+  .faktorak-admin-page .faktorak-links-modal {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .faktorak-admin-page .faktorak-links-modal__dialog {
+    max-height: calc(100vh - 24px);
+    padding: 16px;
+  }
+
+  .faktorak-admin-page .faktorak-links-modal__actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .faktorak-admin-page .faktorak-modal-link-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .faktorak-admin-page .faktorak-links-modal__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------------------------------------------------------
    Support tab (moved from class-faktorak-support-modal.php)
    --------------------------------------------------------- */
@@ -2957,46 +3140,50 @@ body.toplevel_page_shipping-invoice-settings .fak-shortcode-title {
 
 .fak-promo-card {
   padding: 18px;
-  border: 1px dashed #c9d6eb;
+  border: 1px solid #c9d6eb;
   border-radius: 14px;
-  background: #f8fafc;
-  text-align: center;
+  background: #f4f7fc;
+  text-align: right;
 }
 
 .fak-promo-kicker {
   display: inline-block;
   margin-bottom: 10px;
-  color: #9aa4b2;
+  color: #2b5598;
   font-size: 11px;
   font-weight: 700 !important;
   letter-spacing: 0.02em;
 }
 
-.fak-promo-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 120px;
-  margin-bottom: 10px;
-  border: 1px dashed #c8d2df;
-  border-radius: 10px;
-  background: repeating-linear-gradient(
-    135deg,
-    #fff,
-    #fff 10px,
-    #f3f6fa 10px,
-    #f3f6fa 20px
-  );
-  color: #94a3b8;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 11px;
+.fak-promo-card p {
+  margin: 8px 0 14px;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.8;
 }
 
-.fak-promo-card p {
-  margin: 0;
-  color: #6b7280;
-  font-size: 11.5px;
-  line-height: 1.8;
+.fak-promo-title {
+  display: block;
+  color: #17376d;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.fak-promo-action {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #17376d;
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fak-promo-action:hover,
+.fak-promo-action:focus {
+  background: #24529a;
+  color: #fff !important;
 }
 
 body.toplevel_page_shipping-invoice-settings .fak-sticky-save {
@@ -4305,4 +4492,28 @@ body.toplevel_page_shipping-invoice-settings select,
   .faktorak-admin-page .faktorak-extra-fee-remove-wrap .button {
     width: 100%;
   }
+}
+
+/* کارت قالب: نشان و لینک ویرایش برای قالب‌های افزوده‌شده توسط افزونه‌های جانبی */
+.fak-template-badge {
+  margin-inline-start: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef3fb;
+  color: #153677;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.fak-template-edit {
+  align-self: flex-start;
+  margin-top: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #153677;
+  text-decoration: none;
+}
+
+.fak-template-edit:hover {
+  text-decoration: underline;
 }

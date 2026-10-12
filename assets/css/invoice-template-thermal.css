@@ -18,6 +18,8 @@ body {
 }
 
 .fak-thermal-receipt {
+  /* هد حرارتی خطوط نازک فارسی را کمرنگ چاپ می‌کند؛ متن پایه کمی پررنگ‌تر است. */
+  font-weight: 500;
   width: 72mm;
   max-width: calc(100vw - 16px);
   margin: 0 auto;
@@ -192,6 +194,7 @@ body {
   }
 
   .fak-thermal-receipt {
+    font-weight: 600;
     width: 72mm;
     max-width: 100%;
     margin: 0 auto;

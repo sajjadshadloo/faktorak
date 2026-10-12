@@ -103,7 +103,7 @@ $has_signature     = $show_signature_field
   <title><?php echo esc_html( $badge_text ); ?> (<?php echo esc_html( $order_number ); ?>)</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-modern' ) ); ?>
+  <?php wp_print_styles( array( 'faktorak-custom-fonts', 'faktorak-invoice-modern', 'faktorak-invoice-paper' ) ); ?>
   <?php wp_print_head_scripts(); ?>
 </head>
 <body class="faktorak-scope">

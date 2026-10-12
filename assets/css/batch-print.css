@@ -99,6 +99,51 @@ body {
   color: var(--faktorak-batch-muted);
   font-size: 12px;
   background: #f8fbff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.faktorak-batch-item-title {
+  flex: 0 0 auto;
+}
+
+.faktorak-batch-note-editor {
+  display: grid;
+  grid-template-columns: auto minmax(240px, 520px) 70px;
+  align-items: center;
+  justify-content: end;
+  gap: 8px;
+  width: min(760px, 100%);
+  color: #334155;
+}
+
+.faktorak-batch-note-editor input {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+}
+
+.faktorak-batch-note-editor input:focus {
+  border-color: #2563eb;
+  outline: 2px solid rgba(37, 99, 235, .14);
+}
+
+.faktorak-batch-note-editor small {
+  min-width: 70px;
+  color: #64748b;
+  text-align: right;
+}
+
+.faktorak-batch-note-editor small[data-state="saved"] { color: #15803d; }
+.faktorak-batch-note-editor small[data-state="error"] { color: #b91c1c; }
+.faktorak-batch-note-editor small[data-state="dirty"] { color: #a16207; }
 }
 
 .faktorak-batch-item-body {
@@ -124,6 +169,16 @@ body.faktorak-batch-thermal .faktorak-batch-item {
   .faktorak-batch-toolbar-actions,
   .faktorak-batch-btn {
     width: 100%;
+  }
+
+  .faktorak-batch-item-head,
+  .faktorak-batch-note-editor {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .faktorak-batch-item-head {
+    flex-direction: column;
   }
 }
 
