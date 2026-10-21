@@ -1,0 +1,70 @@
+/* آکاردئون بخش‌های صفحهٔ تنظیمات — با settings-accordion.js. برای حذف، هر دو فایل را پاک کنید. */
+
+.fak-acc > .fak-section-heading {
+  position: relative;
+  margin-bottom: 0;
+  cursor: pointer;
+  user-select: none;
+  align-items: center;
+}
+
+.fak-acc > .fak-section-heading:focus-visible {
+  outline: 2px solid #153677;
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.fak-acc.is-open > .fak-section-heading {
+  margin-bottom: 20px;
+}
+
+.fak-acc > .fak-section-heading > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* بسته: توضیح بلند پنهان و خلاصهٔ وضعیت دیده می‌شود. باز: برعکس. */
+.fak-acc .fak-acc-summary {
+  margin: 0;
+  color: #153677;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.8;
+}
+
+.fak-acc.is-open .fak-acc-summary {
+  display: none;
+}
+
+.fak-acc:not(.is-open) > .fak-section-heading p:not(.fak-acc-summary) {
+  display: none;
+}
+
+.fak-acc:not(.is-open) > .fak-acc-body {
+  display: none;
+}
+
+.fak-acc-chevron {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-inline-start: auto;
+  border-inline-end: 2px solid #6b7280;
+  border-bottom: 2px solid #6b7280;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.fak-acc.is-open .fak-acc-chevron {
+  transform: rotate(-135deg);
+}
+
+.fak-acc > .fak-section-heading:hover .fak-acc-chevron {
+  border-color: #153677;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fak-acc-chevron {
+    transition: none;
+  }
+}

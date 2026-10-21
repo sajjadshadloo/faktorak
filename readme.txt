@@ -4,7 +4,7 @@ Tags: invoice, shipping-label, woocommerce, proforma, thermal-print
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.3
+Stable tag: 1.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,12 +15,12 @@ Faktorak adds printable WooCommerce invoices, shipping labels, thermal receipts,
 
 == Features ==
 * Print-friendly invoice and shipping label; final paper size is selected in the browser/printer print dialog.
-* Thermal receipt printing with single and bulk printing.
+* Thermal receipt printing with single and bulk printing; choose 58 mm / 80 mm roll or 90x60 / 60x90 mm labels (long receipts are split across labels).
 * Optional simple order item list with buyer, item title, quantity, unit amount, line amount and total.
 * Per-order shipping-label note for handling instructions such as fragile packages.
 * Two invoice templates (modern and classic).
 * Optional proforma invoices (custom order status + admin action to convert to payable order).
-* Optional checkout map to capture delivery location (saved in order meta).
+* Optional checkout map to capture delivery location (saved in order meta; remembers the last pin of logged-in customers; can fill the address field from the pin).
 * Manual invoice builder in wp-admin (create official invoice or proforma from selected products).
 * Manual invoices list page (`لیست فاکتورها`) with search/filter/delete and quick customer/payment link copy.
 * AJAX product and customer search with customer autofill in manual invoice form.
@@ -65,11 +65,11 @@ This plugin includes an optional “Checkout Map” feature. When it is enabled,
 
 2) Nominatim (OpenStreetMap) (https://nominatim.openstreetmap.org/)
 
-* Used for: Address/city search in the map geocoder, and looking up an approximate address for the confirmed point so the customer can verify the location they picked. The looked-up address is only displayed; it is not stored and does not modify any checkout field.
+* Used for: Address/city search in the map geocoder, and looking up an approximate address for the confirmed point so the customer can verify the location they picked. The looked-up address is displayed to the customer. It is copied into the checkout address field only if the customer clicks the "پر کردن آدرس از نقشه" button; it is otherwise not stored.
 * Data sent: The customer’s search query text and the customer’s IP address (as part of normal HTTP requests).
 * Terms/Policies: https://operations.osmfoundation.org/policies/nominatim/, https://wiki.osmfoundation.org/wiki/Privacy_Policy
 
-The selected latitude/longitude is saved to the WooCommerce order meta (`_delivery_location`) only after the customer picks a point on the map and explicitly confirms it with the "ثبت این مکان" button. In the admin order screen, a Google Maps link (https://www.google.com/maps) may be shown for convenience; it is only opened when an admin clicks the link.
+For logged-in customers, the last confirmed location is also kept in the customer's user meta (`_faktorak_last_location`) on your own site so the map can open on that point at their next checkout; it is never sent to any third party. The selected latitude/longitude is saved to the WooCommerce order meta (`_delivery_location`) only after the customer picks a point on the map and explicitly confirms it with the "ثبت این مکان" button. In the admin order screen, a Google Maps link (https://www.google.com/maps) may be shown for convenience; it is only opened when an admin clicks the link.
 
 No other external requests are made by this plugin. The plugin does not collect or transmit any data about your site or its visitors.
 
@@ -98,6 +98,15 @@ The plugin bundles the following third‑party libraries locally (no CDN). Human
 * بهبود رابط کاربری تنظیمات و شورت‌کدها
 
 == Changelog ==
+= 1.7.4 =
+* دکمهٔ «فاکتور» کنار هر سفارش در «سفارش‌های من»
+* نقشهٔ تسویه‌حساب: ذخیرهٔ آخرین پین کاربر و دکمهٔ «پر کردن آدرس از نقشه»
+* کاغذ رسید حرارتی: رول ۵۸ میلی‌متری و برچسب ۹×۶ و ۶×۹ سانتی
+* رسید بلند به‌جای ریز شدن، بین چند برچسب تقسیم می‌شود
+* کپی فاکتور دستی
+* فاکتور مدرن: وقتی فقط یادداشت یا فقط امضا باشد، تمام عرض را می‌گیرد
+* صفحهٔ تنظیمات با بخش‌های جمع‌شونده، مرتب‌تر و کوتاه‌تر
+
 = 1.7.3 =
 * رفع کمرنگ چاپ‌شدن رسید حرارتی؛ یک قاعدهٔ سراسری فونت، همهٔ متن‌های پررنگ را نازک می‌کرد. متن رسید حرارتی هم برای چاپگرهای حرارتی پررنگ‌تر شد
 * فاکتورهای کلاسیک، مدرن و رسمی در چاپ خودشان با کاغذی که در پنجرهٔ چاپ انتخاب می‌شود (A4، A5 و…) مقیاس می‌گیرند؛ بدون تنظیم اضافه

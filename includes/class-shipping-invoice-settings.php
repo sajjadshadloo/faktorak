@@ -48,6 +48,8 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_item_list'        => 'no',
             'enable_official_invoice' => 'no',
             'enable_item_images'      => 'no',
+            // اندازهٔ کاغذ رسید حرارتی و برچسب پستی؛ پیش‌فرض = رفتار قبلی افزونه
+            'thermal_paper'           => 'roll80',
             'company_legal_name'      => '',
             'company_national_id'     => '',
             'company_economic_code'   => '',
@@ -164,6 +166,9 @@ class Faktorak_Shipping_Invoice_Settings {
         $s['enable_item_list']        = isset( $input['enable_item_list'] ) ? 'yes' : 'no';
         $s['enable_official_invoice'] = isset( $input['enable_official_invoice'] ) ? 'yes' : 'no';
         $s['enable_item_images']      = isset( $input['enable_item_images'] ) ? 'yes' : 'no';
+
+        $thermal_paper          = sanitize_key( $input['thermal_paper'] ?? 'roll80' );
+        $s['thermal_paper']     = array_key_exists( $thermal_paper, faktorak_get_thermal_paper_options() ) ? $thermal_paper : 'roll80';
         $s['company_legal_name']      = sanitize_text_field( $input['company_legal_name'] ?? '' );
         $s['company_national_id']     = sanitize_text_field( $input['company_national_id'] ?? '' );
         $s['company_economic_code']   = sanitize_text_field( $input['company_economic_code'] ?? '' );
@@ -264,6 +269,7 @@ class Faktorak_Shipping_Invoice_Settings {
                             <?php $this->label_template_html(); ?>
                             <?php $this->official_template_html(); ?>
                             <?php $this->thermal_template_html(); ?>
+                            <?php $this->thermal_paper_html(); ?>
                             <div class="fak-signature-field">
                                 <span class="fak-field-label">تصویر امضا / مهر</span>
                                 <?php $this->signature_url_html(); ?>
@@ -648,6 +654,31 @@ class Faktorak_Shipping_Invoice_Settings {
                 </label>
             </div>
             <p class="description">در حالت شورت‌کد، نقشه خودکار نمایش داده نمی‌شود و محل آن را با <code>[faktorak_checkout_map]</code> تعیین می‌کنید.</p>
+        </div>
+        <?php
+    }
+
+    public function thermal_paper_html() {
+        $this->render_paper_select(
+            'thermal_paper',
+            'کاغذ رسید حرارتی',
+            'اندازهٔ کاغذی که رسید روی آن چاپ می‌شود. برای برچسب، هر رسید روی یک برگه چاپ می‌شود و اگر بلندتر باشد، کمی ریزتر می‌شود.'
+        );
+    }
+
+    private function render_paper_select( $key, $title, $description ) {
+        $options = faktorak_get_thermal_paper_options();
+        $current = $this->get_setting( $key );
+        $id      = 'fak_' . $key;
+        ?>
+        <div class="fak-paper-field">
+            <label class="fak-field-label" for="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $title ); ?></label>
+            <select id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( self::OPTION_NAME . '[' . $key . ']' ); ?>">
+                <?php foreach ( $options as $value => $opt ) : ?>
+                    <option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $opt['label'] ); ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p class="description"><?php echo esc_html( $description ); ?></p>
         </div>
         <?php
     }

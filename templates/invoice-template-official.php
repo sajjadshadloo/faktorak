@@ -71,11 +71,11 @@ $buyer = array(
     'postcode'      => trim( (string) $order->get_billing_postcode() ),
     'phone'         => trim( (string) $order->get_billing_phone() ),
     'email'         => trim( (string) $order->get_billing_email() ),
-    'national_id'   => trim( (string) $order->get_meta( '_faktorak_buyer_national_id' ) ),
+    'national_id'   => faktorak_get_buyer_national_code( $order ),
     'economic_code' => trim( (string) $order->get_meta( '_faktorak_buyer_economic_code' ) ),
 );
 
-$order_number = $order->get_order_number();
+$order_number = faktorak_get_invoice_number( $order );
 $order_date   = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y/m/d' ) : '';
 $serial       = trim( (string) $order->get_meta( '_faktorak_tax_serial_number' ) );
 $status       = wc_get_order_status_name( $order->get_status() );

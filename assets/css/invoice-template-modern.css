@@ -97,6 +97,10 @@
   gap: 12px;
   margin-bottom: 16px;
 }
+/* فقط یادداشت یا فقط امضا: کل عرض را می‌گیرد، نه دو سوم با یک ستون خالی کنارش. */
+.fak-summary > :only-child {
+  grid-column: 1 / -1;
+}
 .fak-note {
   border: 1px solid var(--fak-border);
   border-radius: 12px;

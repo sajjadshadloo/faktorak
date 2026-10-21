@@ -143,12 +143,26 @@
    */
   function showApproximateAddress(latlng) {
     if (!state || !state.addressEl) return;
-    if (!window.fetch || !L.Control || !L.Control.Geocoder || !L.Control.Geocoder.nominatim) return;
 
     // هر درخواست یک شناسه می‌گیرد تا پاسخ کُند مربوط به نقطهٔ قبلی نادیده گرفته شود.
     var requestId = ++state.geocodeSeq;
 
     setAddress(t('addressLoading', 'در حال دریافت آدرس تقریبی...'));
+
+    reverseName(latlng).then(function (name) {
+      if (!state || requestId !== state.geocodeSeq) return;
+      setAddress(name ? t('addressPrefix', 'آدرس تقریبی: ') + name : '');
+    });
+  }
+
+  /**
+   * نام آدرس یک نقطه را از Nominatim می‌گیرد. همیشه Promise برمی‌گرداند؛
+   * اگر سرویس در دسترس نباشد، رشتهٔ خالی می‌دهد و ثبت لوکیشن به آن وابسته نیست.
+   */
+  function reverseName(latlng) {
+    if (!state || !window.fetch || !L.Control || !L.Control.Geocoder || !L.Control.Geocoder.nominatim) {
+      return Promise.resolve('');
+    }
 
     var geocoder = state.reverseGeocoder;
     if (!geocoder) {
@@ -168,27 +182,71 @@
     try {
       result = geocoder.reverse(latlng, scale);
     } catch (err) {
-      setAddress('');
-      return;
+      return Promise.resolve('');
     }
 
     if (!result || typeof result.then !== 'function') {
-      setAddress('');
+      return Promise.resolve('');
+    }
+
+    return result
+      .then(function (results) {
+        return results && results[0] && results[0].name ? results[0].name : '';
+      })
+      .catch(function () {
+        return '';
+      });
+  }
+
+  /** فیلدهای آدرس فرم: آدرس صورتحساب و، اگر ارسال جداست، آدرس ارسال. */
+  function getAddressFields() {
+    var form = getCheckoutForm();
+    if (!form) return [];
+
+    var fields = [];
+    var billing = form.querySelector('#billing_address_1');
+    if (billing) fields.push(billing);
+
+    var shipping = form.querySelector('#shipping_address_1');
+    var shipToDiff = form.querySelector('#ship-to-different-address-checkbox');
+    if (shipping && (!shipToDiff || shipToDiff.checked)) fields.push(shipping);
+
+    return fields;
+  }
+
+  /**
+   * آدرس نقطهٔ ثبت‌شده را در فیلد آدرس می‌نویسد. فقط با کلیک کاربر اجرا می‌شود.
+   * اگر کاربر در این میان نقطهٔ دیگری انتخاب کند، پاسخ قدیمی نوشته نمی‌شود.
+   */
+  function fillAddressFromMap() {
+    if (!state || !state.input) return;
+
+    var latlng = parseLatLng(state.input.value);
+    if (!latlng) return;
+
+    var fields = getAddressFields();
+    if (!fields.length) {
+      setStatus(state.statusEl, t('noField', 'فیلد آدرس در این صفحه پیدا نشد.'), 'pending');
       return;
     }
 
-    result
-      .then(function (results) {
-        if (!state || requestId !== state.geocodeSeq) return;
+    var seq = state.geocodeSeq;
+    setStatus(state.statusEl, t('filling', 'در حال گرفتن آدرس از نقشه...'), 'pending');
 
-        var name = results && results[0] && results[0].name ? results[0].name : '';
-        setAddress(name ? t('addressPrefix', 'آدرس تقریبی: ') + name : '');
-      })
-      .catch(function () {
-        // سرویس در دسترس نیست؛ ثبت لوکیشن به آن وابسته نیست.
-        if (!state || requestId !== state.geocodeSeq) return;
-        setAddress('');
+    reverseName(latlng).then(function (name) {
+      if (!state || seq !== state.geocodeSeq) return;
+
+      if (!name) {
+        setStatus(state.statusEl, t('fillEmpty', 'برای این نقطه آدرسی پیدا نشد. آدرس را دستی بنویسید.'), 'pending');
+        return;
+      }
+
+      fields.forEach(function (el) {
+        el.value = name;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
       });
+      setStatus(state.statusEl, t('fillDone', 'آدرس در فیلد آدرس نوشته شد. پلاک و واحد را خودتان اضافه کنید.'), 'confirmed');
+    });
   }
 
   /**
@@ -211,6 +269,9 @@
     if (state.confirmBtn) {
       state.confirmBtn.disabled = false;
     }
+    if (state.fillBtn) {
+      state.fillBtn.disabled = true;
+    }
 
     // انتخاب جدید یعنی ثبت قبلی دیگر معتبر نیست.
     setLocationValue('');
@@ -232,6 +293,9 @@
 
     if (state.confirmBtn) {
       state.confirmBtn.disabled = true;
+    }
+    if (state.fillBtn) {
+      state.fillBtn.disabled = false;
     }
     setStatus(state.statusEl, t('confirmed', 'مکان شما ثبت شد ✓'), 'confirmed');
 
@@ -286,6 +350,7 @@
       formInput: formInput,
       statusEl: document.getElementById('fb-map-status'),
       confirmBtn: document.getElementById('fb-map-confirm'),
+      fillBtn: document.getElementById('fb-map-fill-address'),
       addressEl: document.getElementById('fb-map-address'),
       reverseGeocoder: null,
       geocodeSeq: 0,
@@ -300,6 +365,14 @@
       state.confirmBtn.addEventListener('click', function (e) {
         e.preventDefault();
         confirmLocation();
+      });
+    }
+
+    if (state.fillBtn) {
+      state.fillBtn.disabled = true;
+      state.fillBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        fillAddressFromMap();
       });
     }
 

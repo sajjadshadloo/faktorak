@@ -87,7 +87,7 @@ $show_qr_footer         = faktorak_field_visible( 'modern', 'qr_footer' );
 // این قالب فقط فاکتور عادی (مدرن) است؛ فیلدهای هویتی/مالیاتیِ فاکتور رسمی
 // فقط در قالب اختصاصی invoice-template-official.php رندر می‌شوند.
 
-$has_buyer_info    = '' !== trim( (string) $billing_name . (string) $billing_phone . (string) $billing_email );
+$has_buyer_info    = '' !== trim( (string) $billing_name . (string) $billing_phone . (string) $billing_email . (string) faktorak_get_buyer_national_code( $order ) );
 $has_shipping_addr = '' !== trim( wp_strip_all_tags( (string) $shipping_addr ) );
 $admin_note        = trim( (string) $settings->get_setting( 'admin_note' ) );
 $customer_note     = trim( (string) $order->get_customer_note() );
@@ -175,12 +175,18 @@ $has_signature     = $show_signature_field
 
     <!-- کارت‌ها -->
     <div class="fak-cards">
-      <?php if ( $show_buyer_info && $has_buyer_info ) : ?>
+      <?php
+      // کدملی کارت خریدار را مستقل از «اطلاعات خریدار» نشان می‌دهد؛ اگر فقط همین انتخاب شده باشد، کارت هم می‌آید.
+      $buyer_national_code = faktorak_get_buyer_national_code( $order );
+      $show_national_code  = $buyer_national_code && faktorak_field_visible( 'modern', 'buyer_national_code' );
+      ?>
+      <?php if ( ( $show_buyer_info && $has_buyer_info ) || $show_national_code ) : ?>
       <div class="fak-card">
         <h3>اطلاعات خریدار</h3>
-        <?php if ( $billing_name ) : ?><div class="row">نام: <?php echo esc_html( $billing_name ); ?></div><?php endif; ?>
-        <?php if ( $billing_phone ) : ?><div class="row">موبایل: <?php echo esc_html( $billing_phone ); ?></div><?php endif; ?>
-        <?php if ( $billing_email ) : ?><div class="row">ایمیل: <?php echo esc_html( $billing_email ); ?></div><?php endif; ?>
+        <?php if ( $show_buyer_info && $billing_name ) : ?><div class="row">نام: <?php echo esc_html( $billing_name ); ?></div><?php endif; ?>
+        <?php if ( $show_buyer_info && $billing_phone ) : ?><div class="row">موبایل: <?php echo esc_html( $billing_phone ); ?></div><?php endif; ?>
+        <?php if ( $show_national_code ) : ?><div class="row">کدملی: <span dir="ltr"><?php echo esc_html( $buyer_national_code ); ?></span></div><?php endif; ?>
+        <?php if ( $show_buyer_info && $billing_email ) : ?><div class="row">ایمیل: <?php echo esc_html( $billing_email ); ?></div><?php endif; ?>
       </div>
       <?php endif; ?>
       <?php if ( $show_shipping_address && $has_shipping_addr ) : ?>

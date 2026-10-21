@@ -68,6 +68,7 @@ function faktorak_initialize() {
     // گزینه‌های شرطی
     if ( $settings->get_setting('show_user_buttons') === 'yes' ) {
         add_action('woocommerce_order_details_after_order_table', 'faktorak_shipping_invoice_add_user_buttons_frontend', 10, 1);
+        add_filter('woocommerce_my_account_my_orders_actions', 'faktorak_add_my_orders_invoice_action', 10, 2);
     }
     if ( $settings->get_setting('enable_proforma_invoice') === 'yes' ) {
         add_action('woocommerce_proceed_to_checkout', 'faktorak_add_proforma_invoice_button_on_cart', 21);
@@ -237,9 +238,33 @@ function faktorak_get_order_item_sku_html( $item, $template ) {
  * @param string $template یکی از: classic, modern, thermal, label
  * @return array<string,string> کلید فیلد => برچسب فارسی
  */
+/**
+ * کدملی خریدار برای نمایش روی فاکتور.
+ *
+ * اولویت: کدملی ثبت‌شده روی همین سفارش (فیلد «کدملی» فاکتور دستی). اگر خالی بود،
+ * فیلتر `faktorak_buyer_national_code` پرسیده می‌شود تا هر سایت منبع خودش را
+ * (مثلاً متای کاربر) تعیین کند. پیش‌فرض افزونه خالی است.
+ *
+ * @param WC_Order $order
+ * @return string
+ */
+function faktorak_get_buyer_national_code( $order ) {
+    if ( ! $order instanceof WC_Order ) {
+        return '';
+    }
+
+    $code = trim( (string) $order->get_meta( '_faktorak_buyer_national_id' ) );
+    if ( '' === $code ) {
+        $code = trim( (string) apply_filters( 'faktorak_buyer_national_code', '', $order ) );
+    }
+
+    return $code;
+}
+
 function faktorak_get_print_template_fields( $template ) {
     $fields = array(
         'classic' => array(
+            'buyer_national_code' => 'کدملی خریدار',
             'product_id'    => 'شناسه محصول',
             'product_name'  => 'نام محصول',
             'product_sku'   => 'کد محصول (SKU)',
@@ -257,6 +282,7 @@ function faktorak_get_print_template_fields( $template ) {
         ),
         'modern' => array(
             'buyer_info'     => 'اطلاعات خریدار (نام/موبایل/ایمیل)',
+            'buyer_national_code' => 'کدملی خریدار',
             'shipping_address' => 'آدرس ارسال',
             'payment_method' => 'روش پرداخت',
             'shipping_method' => 'روش ارسال',
@@ -750,6 +776,17 @@ function faktorak_get_order_item_list_url( $order_id, $context = 'admin' ) {
 }
 
 /**
+ * شمارهٔ نمایشی فاکتور رسمی. پیش‌فرض همان شمارهٔ سفارش است؛ افزونه‌های جانبی
+ * (مثل فاکتورک پرو، با شماره‌گذاری پیوسته) می‌توانند با فیلتر شمارهٔ دیگری بدهند.
+ *
+ * @param WC_Order $order
+ * @return string
+ */
+function faktorak_get_invoice_number( $order ) {
+    return (string) apply_filters( 'faktorak_invoice_number', (string) $order->get_order_number(), $order );
+}
+
+/**
  * بررسی مجوز مشاهده سند چاپی (فاکتور/لیبل): مدیر فروشگاه یا دارنده توکن معتبر.
  */
 function faktorak_current_user_can_view_print_document( $order_id, $nonce_action_prefix ) {
@@ -1183,6 +1220,14 @@ function faktorak_get_manual_proforma_edit_url( $order_id ) {
     );
 }
 
+/** لینک «کپی فاکتور»: فرم ساخت را با اقلام و مشخصات یک فاکتور دستی قبلی پر می‌کند. */
+function faktorak_get_manual_invoice_copy_url( $order_id ) {
+    return wp_nonce_url(
+        add_query_arg( array( 'page' => 'faktorak-manual-invoices', 'copy_order' => absint( $order_id ) ), admin_url( 'admin.php' ) ),
+        'faktorak_copy_manual_invoice_' . absint( $order_id )
+    );
+}
+
 function faktorak_get_manual_invoice_edit_data( $order ) {
     $data = array(
         'customer_user_id' => $order->get_customer_id(), 'doc_type' => $order->get_meta( '_faktorak_doc_type' ) ?: 'proforma',
@@ -1265,6 +1310,23 @@ function faktorak_manual_invoice_page() {
         $edit_order = $candidate;
         $edit_data = faktorak_get_manual_invoice_edit_data( $edit_order );
     }
+
+    // کپی: همان فرم ساخت، پر از اطلاعات یک فاکتور قبلی؛ ثبت آن یک فاکتور تازه می‌سازد.
+    $copy_order = false;
+    if ( ! $edit_order && isset( $_GET['copy_order'] ) ) {
+        $copy_order_id = absint( wp_unslash( $_GET['copy_order'] ) );
+        $copy_nonce    = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+        $candidate     = wc_get_order( $copy_order_id );
+        if ( ! wp_verify_nonce( $copy_nonce, 'faktorak_copy_manual_invoice_' . $copy_order_id ) || ! $candidate || 'yes' !== $candidate->get_meta( '_faktorak_manual_invoice' ) ) {
+            wp_die( esc_html__( 'این فاکتور قابل کپی نیست یا لینک کپی معتبر نیست.', 'faktorak' ) );
+        }
+        $copy_order = $candidate;
+        $edit_data  = faktorak_get_manual_invoice_edit_data( $copy_order );
+        // اگر فاکتور رسمی خاموش شده، گزینهٔ رسمی در فرم نیست.
+        if ( 'official' === $edit_data['doc_type'] && ! $official_invoice_enabled ) {
+            $edit_data['doc_type'] = 'proforma';
+        }
+    }
     ?>
     <div class="wrap faktorak-scope faktorak-admin-page faktorak-manual-wrap faktorak-list-page" dir="rtl">
         <?php faktorak_render_admin_header(); ?>
@@ -1339,7 +1401,10 @@ function faktorak_manual_invoice_page() {
 
         <?php if ( $edit_order ) : ?>
             <div class="notice notice-info"><p>در حال ویرایش پیش‌فاکتور #<?php echo esc_html( $edit_order->get_order_number() ); ?> هستید.</p></div>
-            <script>window.faktorakManualEditData = <?php echo wp_json_encode( $edit_data ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>;</script>
+            <?php wp_add_inline_script( 'faktorak-manual-invoice-admin', 'window.faktorakManualEditData = ' . wp_json_encode( $edit_data ) . ';', 'before' ); ?>
+        <?php elseif ( $copy_order ) : ?>
+            <div class="notice notice-info"><p>این فرم از روی فاکتور #<?php echo esc_html( $copy_order->get_order_number() ); ?> پر شده است. هر چه لازم است تغییر دهید و ثبت کنید؛ فاکتور قبلی دست نمی‌خورد.</p></div>
+            <?php wp_add_inline_script( 'faktorak-manual-invoice-admin', 'window.faktorakManualEditData = ' . wp_json_encode( $edit_data ) . ';', 'before' ); ?>
         <?php endif; ?>
 
         <form class="faktorak-manual-card fak-card" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -1859,6 +1924,7 @@ function faktorak_manual_invoices_list_page() {
                                             <?php if ( $manual_edit_url ) : ?>
                                                 <a href="<?php echo esc_url( $manual_edit_url ); ?>" class="button">ویرایش پیش‌فاکتور</a>
                                             <?php endif; ?>
+                                            <a href="<?php echo esc_url( faktorak_get_manual_invoice_copy_url( $order_id ) ); ?>" class="button">کپی فاکتور</a>
                                             <?php if ( ! $order->is_paid() && $payment_url ) : ?>
                                                 <a href="<?php echo esc_url( $payment_url ); ?>" target="_blank" rel="noopener" class="button faktorak-pay-btn">پرداخت</a>
                                             <?php endif; ?>
@@ -2220,6 +2286,11 @@ function faktorak_handle_create_manual_invoice() {
         }
         $order->save();
         wc_transaction_query( 'commit' );
+
+        if ( 'official' === $doc_type ) {
+            /** فاکتور رسمی صادر شد (افزونه‌های جانبی می‌توانند شماره بدهند). */
+            do_action( 'faktorak_official_invoice_issued', $order );
+        }
 
         $result_key = $edit_order ? 'updated_order' : 'created_order';
         wp_safe_redirect( add_query_arg( array( $result_key => $order->get_id(), 'faktorak_nonce' => wp_create_nonce( 'faktorak_manual_notice' ) ), $redirect_url ) );
@@ -3406,6 +3477,23 @@ function faktorak_enqueue_admin_styles($hook) {
         );
     }
 
+    // آکاردئون بخش‌های تنظیمات. برای حذف: همین بلوک و دو فایل settings-accordion.* را پاک کنید.
+    if ( $is_settings_page ) {
+        wp_enqueue_style(
+            'faktorak-settings-accordion',
+            plugin_dir_url( __FILE__ ) . '../assets/css/settings-accordion.css',
+            array( 'faktorak-admin-ui' ),
+            faktorak_asset_ver( 'css/settings-accordion.css' )
+        );
+        wp_enqueue_script(
+            'faktorak-settings-accordion',
+            plugin_dir_url( __FILE__ ) . '../assets/js/settings-accordion.js',
+            array(),
+            faktorak_asset_ver( 'js/settings-accordion.js' ),
+            true
+        );
+    }
+
     if ( $is_orders_list ) {
         wp_enqueue_script(
             'faktorak-orders-bulk-print',
@@ -3442,6 +3530,126 @@ function faktorak_enqueue_admin_styles($hook) {
 /**
  * اسکریپت مشترک چاپ: دکمه‌های [data-faktorak-print] و چاپ خودکار body[data-faktorak-auto-print].
  */
+/**
+ * گزینه‌های کاغذ رسید حرارتی. کلید = مقدار ذخیره‌شده در تنظیمات.
+ *
+ * width: عرض رسید (mm). null یعنی استایل پیش‌فرض افزونه بدون تغییر.
+ * page:  ابعاد صفحهٔ چاپ [عرض، ارتفاع] به mm؛ null یعنی رول پیوسته.
+ * p:     اندازه‌ها و فاصله‌ها؛ برای هر کاغذ جدا چیده شده تا مرتب و خوانا بماند.
+ *        font/table/shop/meta/seller/final: اندازهٔ متن (px)، lh: ارتفاع خط،
+ *        pad: حاشیهٔ رسید، cell: فاصلهٔ داخلی سلول‌ها، gap: فاصلهٔ بین بخش‌ها (px)،
+ *        cols: درصد ستون‌های جدول اقلام [عنوان، تعداد، مبلغ واحد، مبلغ کل].
+ *
+ * @return array
+ */
+function faktorak_get_thermal_paper_options() {
+    return array(
+        'roll80'     => array( 'label' => 'رول ۸۰ میلی‌متری (پیش‌فرض)', 'width' => null, 'page' => null, 'p' => null ),
+        'roll58'     => array(
+            'label' => 'رول ۵۸ میلی‌متری', 'width' => 50, 'page' => null,
+            'p'     => array( 'font' => 9, 'lh' => 1.5, 'table' => 8.5, 'shop' => 12.5, 'meta' => 9, 'seller' => 8.5, 'final' => 10, 'pad' => '1.5mm 1.5mm', 'cell' => '2px 2px', 'gap' => 5, 'cols' => array( 30, 14, 28, 28 ) ),
+        ),
+        'label90x60' => array(
+            'label' => 'برچسب ۹×۶ سانت (افقی)', 'width' => 86, 'page' => array( 90, 60 ),
+            'p'     => array( 'font' => 9, 'lh' => 1.25, 'table' => 8.5, 'shop' => 11.5, 'meta' => 9, 'seller' => 8, 'final' => 10, 'pad' => '1mm 1.5mm', 'cell' => '1px 3px', 'gap' => 2, 'cols' => array( 38, 12, 25, 25 ) ),
+        ),
+        'label60x90' => array(
+            'label' => 'برچسب ۶×۹ سانت (عمودی)', 'width' => 56, 'page' => array( 60, 90 ),
+            'p'     => array( 'font' => 9, 'lh' => 1.4, 'table' => 8.5, 'shop' => 12, 'meta' => 9, 'seller' => 8, 'final' => 10, 'pad' => '1.5mm 1.5mm', 'cell' => '2px 2px', 'gap' => 4, 'cols' => array( 31, 14, 27.5, 27.5 ) ),
+        ),
+    );
+}
+
+/**
+ * CSS یک کاغذ حرارتی غیرپیش‌فرض. همهٔ انتخابگرها با .fak-thermal-receipt شروع می‌شوند
+ * و بعد از CSS اصلی قالب می‌آیند، پس بدون !important هم جای قانون‌های قبلی را می‌گیرند.
+ *
+ * @param array $opt یکی از گزینه‌های faktorak_get_thermal_paper_options().
+ * @return string
+ */
+function faktorak_build_thermal_paper_css( $opt ) {
+    $p = $opt['p'];
+    $w = (int) $opt['width'];
+    $g = (int) $p['gap'];
+    $r = '.fak-thermal-receipt';
+
+    $css  = $r . '{width:' . $w . 'mm;max-width:' . $w . 'mm;padding:' . $p['pad'] . ';font-size:' . $p['font'] . 'px;line-height:' . $p['lh'] . ';}';
+    $css .= $r . ' .fak-thermal-header{padding-bottom:' . $g . 'px;margin-bottom:' . $g . 'px;}';
+    $css .= $r . ' .fak-thermal-shop{font-size:' . $p['shop'] . 'px;line-height:1.3;margin-bottom:1px;}';
+    $css .= $r . ' .fak-thermal-meta{font-size:' . $p['meta'] . 'px;}';
+    $css .= $r . ' .fak-thermal-seller{font-size:' . $p['seller'] . 'px;margin-top:1px;}';
+    $css .= $r . ' .fak-thermal-buyer{font-size:' . $p['font'] . 'px;padding:' . $p['cell'] . ';margin-bottom:' . $g . 'px;}';
+    $css .= $r . ' .fak-thermal-items,' . $r . ' .fak-thermal-summary{margin-bottom:' . $g . 'px;}';
+    $css .= $r . ' .fak-thermal-items th,' . $r . ' .fak-thermal-items td,' . $r . ' .fak-thermal-summary th,' . $r . ' .fak-thermal-summary td{font-size:' . $p['table'] . 'px;padding:' . $p['cell'] . ';line-height:' . $p['lh'] . ';}';
+    $css .= $r . ' .fak-thermal-summary .final-row th,' . $r . ' .fak-thermal-summary .final-row td{font-size:' . $p['final'] . 'px;}';
+    $css .= $r . ' .fak-thermal-summary .shipping-cell .method{font-size:' . $p['table'] . 'px;}';
+    $css .= $r . ' .fak-item-sku{font-size:' . $p['table'] . 'px;}';
+    $css .= $r . ' .fak-thermal-note,' . $r . ' .fak-thermal-footer{font-size:' . $p['seller'] . 'px;margin-top:' . $g . 'px;}';
+    $css .= $r . ' .fak-thermal-items .col-name{width:' . $p['cols'][0] . '%;}';
+    $css .= $r . ' .fak-thermal-items .col-qty{width:' . $p['cols'][1] . '%;}';
+    $css .= $r . ' .fak-thermal-items .col-price,' . $r . ' .fak-thermal-items .col-total{width:' . $p['cols'][2] . '%;}';
+
+    if ( ! $opt['page'] ) {
+        // رول پیوسته: ارتفاع خودکار است و نیازی به تنظیم صفحه نیست.
+        return $css;
+    }
+
+    // نوار «ادامه» و شمارهٔ برگه، وقتی رسید بلند بین چند برچسب تقسیم می‌شود (print-fit.js).
+    $css .= $r . ' .fak-thermal-cont{font-size:' . $p['font'] . 'px;font-weight:700;text-align:center;border-bottom:1px dashed #000;padding-bottom:' . $g . 'px;margin-bottom:' . $g . 'px;}';
+    $css .= $r . ' .fak-thermal-cont-meta{font-size:' . $p['meta'] . 'px;font-weight:500;}';
+    $css .= $r . ' .fak-thermal-pageno{font-size:' . $p['seller'] . 'px;text-align:center;margin-top:' . $g . 'px;}';
+
+    list( $pw, $ph ) = $opt['page'];
+    // هر رسید روی یک برگهٔ جدا؛ در چاپ گروهی هم برگه‌ها پشت سر هم می‌آیند.
+    return $css . '@media print{'
+        . '@page{size:' . $pw . 'mm ' . $ph . 'mm;margin:0;}'
+        . 'html,body{margin:0;padding:0;}'
+        . $r . '{margin:0 auto;border:0;break-before:page;page-break-before:always;break-inside:avoid;}'
+        . '}';
+}
+
+/**
+ * اگر کاغذ حرارتی غیرپیش‌فرض انتخاب شده باشد، CSS و اسکریپت تطبیق ارتفاع را اضافه می‌کند.
+ * باید بعد از enqueue استایل رسید حرارتی صدا زده شود.
+ */
+function faktorak_add_thermal_paper_assets() {
+    $options = faktorak_get_thermal_paper_options();
+    $choice  = Faktorak_Shipping_Invoice_Settings::instance()->get_setting( 'thermal_paper' );
+
+    if ( ! isset( $options[ $choice ] ) || null === $options[ $choice ]['width'] ) {
+        return;
+    }
+    $opt = $options[ $choice ];
+
+    wp_add_inline_style( 'faktorak-invoice-thermal', faktorak_build_thermal_paper_css( $opt ) );
+
+    if ( $opt['page'] ) {
+        wp_register_script(
+            'faktorak-print-fit',
+            faktorak_get_assets_url() . 'js/print-fit.js',
+            array(),
+            faktorak_asset_ver( 'js/print-fit.js' ),
+            true
+        );
+        wp_add_inline_script(
+            'faktorak-print-fit',
+            'window.faktorakPrintFit = ' . wp_json_encode(
+                array(
+                    'selector' => '.fak-thermal-receipt',
+                    'widthMm'  => $opt['width'],
+                    'heightMm' => $opt['page'][1],
+                    'strings'  => array(
+                        'cont' => 'ادامهٔ رسید',
+                        'page' => 'برگه %1 از %2',
+                    ),
+                )
+            ) . ';',
+            'before'
+        );
+        wp_enqueue_script( 'faktorak-print-fit' );
+    }
+}
+
 function faktorak_enqueue_print_script() {
     if ( ! wp_script_is( 'faktorak-print', 'registered' ) ) {
         wp_register_script(
@@ -3498,6 +3706,7 @@ function faktorak_enqueue_print_assets( $context ) {
             array( 'faktorak-custom-fonts' ),
             faktorak_asset_ver( 'css/invoice-template-thermal.css' )
         );
+        faktorak_add_thermal_paper_assets();
         return;
     }
 
@@ -3567,14 +3776,19 @@ function faktorak_enqueue_print_assets( $context ) {
     );
 }
 
-function faktorak_shipping_invoice_add_user_buttons_frontend($order) {
-    if (!$order || !is_a($order, 'WC_Order')) return;
+/**
+ * لینک فاکتور برای مشتری صاحب سفارش (با توکن امنیتی).
+ *
+ * @param WC_Order $order
+ * @return string
+ */
+function faktorak_get_customer_invoice_url( $order ) {
     $order_id = $order->get_id();
 
     // ✅ توکن امنیتی لینک فاکتور
     $token = wp_create_nonce('faktorak_inv_' . $order_id);
 
-    $invoice_url = add_query_arg(
+    return add_query_arg(
         array(
             'invoice'         => 'true',
             'order_id'        => $order_id,
@@ -3584,11 +3798,38 @@ function faktorak_shipping_invoice_add_user_buttons_frontend($order) {
         ),
         home_url()
     );
+}
+
+function faktorak_shipping_invoice_add_user_buttons_frontend($order) {
+    if (!$order || !is_a($order, 'WC_Order')) return;
+
+    $invoice_url = faktorak_get_customer_invoice_url($order);
     ?>
     <div class="shipping-invoice-buttons faktorak-scope faktorak-user-invoice-buttons">
         <a href="<?php echo esc_url($invoice_url); ?>" target="_blank" class="button faktorak-btn">مشاهده فاکتور</a>
     </div>
     <?php
+}
+
+/**
+ * دکمهٔ «فاکتور» را کنار هر سفارش در لیست «سفارش‌های من» اضافه می‌کند.
+ * همان سوییچ «دکمه در حساب کاربری مشتری» را دارد.
+ *
+ * @param array    $actions دکمه‌های موجود همان سطر.
+ * @param WC_Order $order
+ * @return array
+ */
+function faktorak_add_my_orders_invoice_action( $actions, $order ) {
+    if ( ! is_a( $order, 'WC_Order' ) ) {
+        return $actions;
+    }
+
+    $actions['faktorak_invoice'] = array(
+        'url'  => faktorak_get_customer_invoice_url( $order ),
+        'name' => __( 'فاکتور', 'faktorak' ),
+    );
+
+    return $actions;
 }
 
 function faktorak_shipping_invoice_display_content() {
@@ -3666,6 +3907,8 @@ function faktorak_shipping_invoice_display_content() {
             }
             faktorak_enqueue_print_assets( $config['asset_context'] );
             do_action( 'faktorak_enqueue_print_document_assets', $config, array( 'context' => 'single' ) );
+            // چاپ واقعی فاکتور رسمی (نه پیش‌نمایش): اگر شماره‌گذاری فعال باشد همین‌جا شماره می‌گیرد.
+            do_action( 'faktorak_official_invoice_issued', $order );
             include $config['template_path'];
             exit;
         }
@@ -4178,6 +4421,7 @@ function faktorak_convert_proforma_doc_type_to_official( $order ) {
     $order->update_meta_data( '_faktorak_doc_type', 'official' );
     $order->add_order_note( __( 'نوع سند پس از پرداخت موفق به فاکتور رسمی تغییر کرد.', 'faktorak' ) );
     $order->save();
+    do_action( 'faktorak_official_invoice_issued', $order );
     return true;
 }
 
@@ -4296,6 +4540,10 @@ function faktorak_enqueue_map_assets() {
                 'locateTitle'       => 'مکان فعلی من',
                 'addressLoading'    => 'در حال دریافت آدرس تقریبی...',
                 'addressPrefix'     => 'آدرس تقریبی: ',
+                'filling'           => 'در حال گرفتن آدرس از نقشه...',
+                'fillDone'          => 'آدرس در فیلد آدرس نوشته شد. پلاک و واحد را خودتان اضافه کنید.',
+                'fillEmpty'         => 'برای این نقطه آدرسی پیدا نشد. آدرس را دستی بنویسید.',
+                'noField'           => 'فیلد آدرس در این صفحه پیدا نشد.',
             ),
         )
     );
@@ -4324,11 +4572,17 @@ function faktorak_get_checkout_map_html() {
         $saved = faktorak_sanitize_latlng( wp_unslash( $_POST['checkout_latlng'] ) );
     }
 
+    // کاربر واردشده: آخرین لوکیشنی که قبلاً ثبت کرده، از پیش روی نقشه می‌نشیند.
+    if ( '' === $saved && is_user_logged_in() ) {
+        $saved = faktorak_sanitize_latlng( get_user_meta( get_current_user_id(), '_faktorak_last_location', true ) );
+    }
+
     $html  = '<div class="faktorak-checkout-map">';
     $html .= '<div class="fb-map-message">می‌توانید برای ارسال مطمئن‌تر، لوکیشن خود را روی نقشه ثبت کنید.</div>';
     $html .= '<div id="fb-map" class="fb-map-canvas"></div>';
     $html .= '<div class="fb-map-actions">';
     $html .= '<button type="button" id="fb-map-confirm" class="button fb-map-confirm" disabled>ثبت این مکان</button>';
+    $html .= '<button type="button" id="fb-map-fill-address" class="button fb-map-fill-address" disabled>پر کردن آدرس از نقشه</button>';
     $html .= '<span id="fb-map-status" class="fb-map-status is-idle">هنوز مکانی ثبت نشده است.</span>';
     $html .= '</div>';
     // آدرس تقریبی صرفاً نمایشی است و توسط جاوااسکریپت پر می‌شود.
@@ -4388,6 +4642,12 @@ function faktorak_save_map_location($order, $data){
     }
 
     $order->update_meta_data( '_delivery_location', $location );
+
+    // برای سفارش بعدی همین کاربر هم نگه داریم. مهمان (customer_id = 0) چیزی ذخیره نمی‌شود.
+    $customer_id = (int) $order->get_customer_id();
+    if ( $customer_id > 0 ) {
+        update_user_meta( $customer_id, '_faktorak_last_location', $location );
+    }
 }
 
 function faktorak_display_location_in_admin($order){

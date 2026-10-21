@@ -46,6 +46,7 @@ $recipient_address  = $order->get_billing_address_1()
                         . ( $order->get_billing_city() ? '، ' . $order->get_billing_city() : '' );
 $recipient_postcode = $order->get_billing_postcode();
 $recipient_phone    = $order->get_billing_phone();
+$buyer_national_code = faktorak_get_buyer_national_code( $order );
 $order_date         = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y-m-d H:i' ) : '';
 $print_date         = wc_format_datetime( new WC_DateTime(), 'Y-m-d H:i' );
 
@@ -83,6 +84,7 @@ $show_quantity_col       = faktorak_field_visible( 'classic', 'quantity' );
 $show_total_amount_col   = faktorak_field_visible( 'classic', 'total_amount' );
 $show_recipient_postcode = faktorak_field_visible( 'classic', 'recipient_postcode' );
 $show_recipient_phone    = faktorak_field_visible( 'classic', 'recipient_phone' );
+$show_buyer_national_code = faktorak_field_visible( 'classic', 'buyer_national_code' );
 $show_discount_row       = faktorak_field_visible( 'classic', 'discount' );
 $show_fees_rows          = faktorak_field_visible( 'classic', 'fees' );
 $show_shipping_row       = faktorak_field_visible( 'classic', 'shipping' );
@@ -149,6 +151,9 @@ $show_tax_row            = $tax_total > 0 && faktorak_field_visible( 'classic', 
       <?php endif; ?>
       <?php if ( $show_recipient_phone && $recipient_phone ) : ?>
         <div class="component"><span class="title">تلفن:</span> <span class="content"><?php echo esc_html($recipient_phone); ?></span></div>
+      <?php endif; ?>
+      <?php if ( $show_buyer_national_code && $buyer_national_code ) : ?>
+        <div class="component"><span class="title">کدملی:</span> <span class="content" dir="ltr"><?php echo esc_html( $buyer_national_code ); ?></span></div>
       <?php endif; ?>
       <div class="component"><span class="title">تاریخ سفارش:</span> <span class="content"><?php echo esc_html($order_date); ?></span></div>
     </div>
