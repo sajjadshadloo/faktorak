@@ -4,7 +4,7 @@ Tags: invoice, shipping-label, woocommerce, proforma, thermal-print
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.4
+Stable tag: 1.7.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,6 +36,7 @@ Faktorak adds printable WooCommerce invoices, shipping labels, thermal receipts,
 * Payment button inside invoice view for unpaid manual invoices/proformas.
 * Automatic conversion of paid proforma document type to official invoice.
 * Optional seller signature image on invoice templates.
+* Optional Jalali (Persian) dates on invoices and labels (off by default).
 * Unified admin UI and Estedad typography (libre/OFL Persian font) across all plugin pages.
 
 == Installation ==
@@ -97,7 +98,22 @@ The plugin bundles the following third‑party libraries locally (no CDN). Human
 * بهبود آپلود و نمایش امضا و پشتیبانی از SVG
 * بهبود رابط کاربری تنظیمات و شورت‌کدها
 
+== External services ==
+This plugin can send one short anonymous survey, only when the site administrator fills in the optional survey card on the Faktorak settings page and clicks "ارسال ناشناس" (send anonymously). Nothing is sent automatically or in the background.
+
+* Service: the plugin author's website, sajjadshadloo.ir (endpoint `https://sajjadshadloo.ir/wp-json/sjd/v1/faktorak-survey`).
+* Data sent, only after the click: the answers to the survey questions (one reason, at least two selected features, an optional short note of up to 300 characters) and the plugin version number. No name, e-mail, site address, customer data or order data is sent.
+* Terms of the service: https://sajjadshadloo.ir/terms/
+
 == Changelog ==
+= 1.7.5 =
+* گزینهٔ «تاریخ شمسی در فاکتور و برچسب» در تنظیمات (پیش‌فرض خاموش)
+* رفع خطای مرگبار «لیست فاکتورها» در سایت‌هایی که سفارش‌ها را به روش قدیمی ذخیره می‌کنند
+* رفع نمایش همهٔ سفارش‌ها در «لیست فاکتورها» به‌جای فقط اسناد فاکتورک در روش قدیمی ذخیره‌سازی
+* رفع جستجوی نام و موبایل در «لیست فاکتورها» در روش قدیمی ذخیره‌سازی
+* جلوگیری از خطا وقتی سفارش بازپرداخت در لیست فاکتورها دیده شود
+* سازگاری با PHP 8.4
+
 = 1.7.4 =
 * دکمهٔ «فاکتور» کنار هر سفارش در «سفارش‌های من»
 * نقشهٔ تسویه‌حساب: ذخیرهٔ آخرین پین کاربر و دکمهٔ «پر کردن آدرس از نقشه»

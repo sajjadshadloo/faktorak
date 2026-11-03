@@ -37,8 +37,8 @@ $recipient_postcode  = $order->get_billing_postcode();
 $package_note        = trim( (string) $order->get_meta( '_faktorak_shipping_label_note' ) );
 
 // فرمت تاریخ
-$order_date = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y-m-d' ) : '';
-$print_date = wc_format_datetime( new WC_DateTime(), 'Y-m-d H:i' );
+$order_date = $order->get_date_created() ? faktorak_format_order_date( $order->get_date_created(), 'Y-m-d' ) : '';
+$print_date = faktorak_format_order_date( new WC_DateTime(), 'Y-m-d H:i' );
 
 // تعیین URL برگشت (دسترسی در بالای همین فایل با nonce/توکن تأیید شده است)
 $context  = isset($_GET['context']) ? sanitize_key( wp_unslash( $_GET['context'] ) ) : '';

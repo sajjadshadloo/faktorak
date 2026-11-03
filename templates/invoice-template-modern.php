@@ -42,7 +42,7 @@ $badge_text = $is_proforma ? 'پیش‌فاکتور' : 'فاکتور فروش';
 
 /** متادیتای سفارش */
 $order_number  = $order->get_order_number();
-$order_date    = wc_format_datetime( $order->get_date_created(), 'Y/m/d' );
+$order_date    = faktorak_format_order_date( $order->get_date_created(), 'Y/m/d' );
 $status_string = $order->is_paid() ? 'پرداخت‌شده' : 'در انتظار پرداخت';
 
 $billing_name  = trim( $order->get_formatted_billing_full_name() );

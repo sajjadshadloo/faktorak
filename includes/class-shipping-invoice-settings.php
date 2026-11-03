@@ -48,6 +48,8 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_item_list'        => 'no',
             'enable_official_invoice' => 'no',
             'enable_item_images'      => 'no',
+            // تاریخ شمسی در فاکتور و برچسب؛ پیش‌فرض خاموش = رفتار قبلی
+            'use_jalali_dates'        => 'no',
             // اندازهٔ کاغذ رسید حرارتی و برچسب پستی؛ پیش‌فرض = رفتار قبلی افزونه
             'thermal_paper'           => 'roll80',
             'company_legal_name'      => '',
@@ -166,6 +168,7 @@ class Faktorak_Shipping_Invoice_Settings {
         $s['enable_item_list']        = isset( $input['enable_item_list'] ) ? 'yes' : 'no';
         $s['enable_official_invoice'] = isset( $input['enable_official_invoice'] ) ? 'yes' : 'no';
         $s['enable_item_images']      = isset( $input['enable_item_images'] ) ? 'yes' : 'no';
+        $s['use_jalali_dates']        = isset( $input['use_jalali_dates'] ) ? 'yes' : 'no';
 
         $thermal_paper          = sanitize_key( $input['thermal_paper'] ?? 'roll80' );
         $s['thermal_paper']     = array_key_exists( $thermal_paper, faktorak_get_thermal_paper_options() ) ? $thermal_paper : 'roll80';
@@ -239,6 +242,8 @@ class Faktorak_Shipping_Invoice_Settings {
                 ?>
             <?php else : ?>
 
+            <?php if ( class_exists( 'Faktorak_Survey' ) ) { Faktorak_Survey::render_card(); } ?>
+
             <form method="post" action="options.php" class="fak-settings-form">
                 <?php settings_fields( self::OPTION_GROUP ); ?>
 
@@ -286,6 +291,7 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <?php $this->checkout_map_display_mode_html(); ?>
                                 <?php $this->enable_item_list_html(); ?>
                                 <?php $this->enable_item_images_html(); ?>
+                                <?php $this->use_jalali_dates_html(); ?>
                                 <?php $this->enable_official_invoice_html(); ?>
                                 <?php $this->official_invoice_identity_html(); ?>
                             </div>
@@ -306,6 +312,7 @@ class Faktorak_Shipping_Invoice_Settings {
                                     'enable_checkout_map'     => 'نقشه تسویه‌حساب',
                                     'enable_item_list'        => 'لیست اقلام سفارش',
                                     'enable_item_images'      => 'عکس کالا در فاکتور مدرن',
+                                    'use_jalali_dates'        => 'تاریخ شمسی',
                                     'enable_official_invoice' => 'فاکتور رسمی',
                                 );
                                 foreach ( $summary_items as $setting_key => $summary_label ) :
@@ -606,6 +613,7 @@ class Faktorak_Shipping_Invoice_Settings {
     public function enable_item_list_html()        { $this->render_switch('enable_item_list',        'فعال‌سازی لیست اقلام سفارش'); }
     public function enable_official_invoice_html() { $this->render_switch('enable_official_invoice', 'فعال‌سازی فاکتور رسمی (مالیاتی)'); }
     public function enable_item_images_html()      { $this->render_switch('enable_item_images',      'نمایش عکس کالا در فاکتور مدرن'); }
+    public function use_jalali_dates_html()        { $this->render_switch('use_jalali_dates',        'تاریخ شمسی در فاکتور و برچسب'); }
 
     public function official_invoice_identity_html() {
         $enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
@@ -768,6 +776,7 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_checkout_map'     => 'انتخاب لوکیشن تحویل روی نقشه در صفحهٔ تسویه‌حساب.',
             'enable_item_list'        => 'خروجی لیست مینیمال اقلام سفارش فعال می‌شود.',
             'enable_official_invoice' => 'فیلدهای هویتی شرکت، اطلاعات مالیاتی و تب «فاکتور رسمی» در چاپ اضافه می‌شود.',
+            'use_jalali_dates'        => 'تاریخ سفارش و تاریخ چاپ روی فاکتورها و برچسب‌ها به‌صورت شمسی (مثلاً ۱۴۰۵/۰۸/۰۶) چاپ می‌شود. اگر افزونهٔ تاریخ شمسی نصب داری و تاریخ‌ها الان شمسی‌اند، این گزینه را روشن نکن.',
             'enable_item_images'      => 'تصویر کوچک هر کالا کنار نامش در قالب مدرن نمایش داده می‌شود. فقط برای نمایش روی صفحه و PDF مناسب است؛ در چاپ کاغذی جوهر بیشتری می‌برد و در چاپ گروهی چند ده فاکتور، صفحه دیرتر آماده می‌شود. روی قالب حرارتی اثری ندارد.',
         );
         $description = isset( $descriptions[ $key ] ) ? $descriptions[ $key ] : '';

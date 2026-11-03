@@ -39,7 +39,7 @@ $recipient_address = $order->get_billing_address_1()
                        . ( $order->get_billing_city() ? '، ' . $order->get_billing_city() : '' );
 $recipient_postcode = $order->get_billing_postcode();
 $recipient_phone    = $order->get_billing_phone();
-$order_date         = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y-m-d' ) : '';
+$order_date         = $order->get_date_created() ? faktorak_format_order_date( $order->get_date_created(), 'Y-m-d' ) : '';
 $payment_method     = $order->get_payment_method_title();
 $shipping_method    = $order->get_shipping_method();
 $shipping_total     = floatval( $order->get_shipping_total() );

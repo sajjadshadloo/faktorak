@@ -15,6 +15,7 @@ function faktorak_initialize() {
     // هوک‌های عمومی
     add_action('admin_menu', 'faktorak_shipping_invoice_add_menu');
     Faktorak_Pro_Promotion::register();
+    Faktorak_Survey::register();
     if ( class_exists( 'Faktorak_Order_Export' ) ) { Faktorak_Order_Export::init(); }
     if ( class_exists( 'Faktorak_User_Export' ) ) { Faktorak_User_Export::init(); }
     add_action('admin_init', 'faktorak_shipping_invoice_register_settings');
@@ -43,6 +44,7 @@ function faktorak_initialize() {
     add_filter( 'bulk_actions-woocommerce_page_wc-orders', 'faktorak_register_orders_bulk_print_actions' );
     add_filter( 'handle_bulk_actions-edit-shop_order', 'faktorak_handle_orders_bulk_print_action', 20, 3 );
     add_filter( 'handle_bulk_actions-woocommerce_page_wc-orders', 'faktorak_handle_orders_bulk_print_action', 20, 3 );
+    add_filter( 'woocommerce_order_data_store_cpt_get_orders_query', 'faktorak_cpt_orders_query_meta', 10, 2 );
     add_action( 'template_redirect', 'faktorak_handle_manual_invoice_payment_link', 1 );
     add_action( 'template_redirect', 'faktorak_handle_proforma_payment_link', 1 );
     add_filter( 'woocommerce_hidden_order_itemmeta', 'faktorak_hide_internal_order_item_meta' );
@@ -807,7 +809,8 @@ function faktorak_get_order_payment_url( $order_id, $context = 'frontend' ) {
     }
 
     $order = wc_get_order( $order_id );
-    if ( ! $order ) {
+    // بازپرداخت (OrderRefund) لینک پرداخت ندارد؛ فقط سفارش واقعی.
+    if ( ! $order || ! method_exists( $order, 'get_checkout_payment_url' ) ) {
         return '';
     }
 
@@ -1610,6 +1613,47 @@ function faktorak_manual_invoice_page() {
 }
 
 /**
+ * آیا سفارش‌های ووکامرس در جدول‌های اختصاصی (HPOS) نگه‌داری می‌شوند؟
+ */
+function faktorak_orders_use_hpos() {
+    return class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+        && method_exists( '\Automattic\WooCommerce\Utilities\OrderUtil', 'custom_orders_table_usage_is_enabled' )
+        && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+}
+
+/**
+ * در حالت قدیمی (سفارش‌ها در wp_posts)، ووکامرس آرگومان meta_query را در wc_get_orders
+ * نادیده می‌گیرد و فقط یک هشدار «پشتیبانی نمی‌شود» می‌دهد؛ نتیجه این می‌شد که فیلتر حذف شود و
+ * همهٔ سفارش‌های فروشگاه برگردد. این فیلتر آرگومان اختصاصی ما را به meta_query وردپرس می‌رساند.
+ */
+function faktorak_cpt_orders_query_meta( $wp_query_args, $query_vars ) {
+    if ( ! empty( $query_vars['faktorak_meta_query'] ) && is_array( $query_vars['faktorak_meta_query'] ) ) {
+        $existing                    = isset( $wp_query_args['meta_query'] ) ? (array) $wp_query_args['meta_query'] : array();
+        $wp_query_args['meta_query'] = array_merge( $existing, $query_vars['faktorak_meta_query'] ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+    }
+    return $wp_query_args;
+}
+
+/**
+ * شناسهٔ سفارش‌هایی که متای مشخص‌شده را دارند؛ در هر دو حالت ذخیره‌سازی سفارش درست کار می‌کند.
+ *
+ * @param array  $meta_query آرایهٔ شرط‌های متا (مثل meta_query وردپرس).
+ * @param string $status     وضعیت یا any.
+ * @return int[]
+ */
+function faktorak_get_order_ids_by_meta( array $meta_query, $status = 'any' ) {
+    $args = array(
+        'limit'  => -1,
+        'return' => 'ids',
+        'status' => $status,
+        'type'   => 'shop_order',
+    );
+    $args[ faktorak_orders_use_hpos() ? 'meta_query' : 'faktorak_meta_query' ] = $meta_query;
+
+    return array_map( 'absint', (array) wc_get_orders( $args ) );
+}
+
+/**
  * شناسهٔ سفارش‌هایی که در «لیست فاکتورها» نمایش داده می‌شوند:
  *   - فاکتورهای دستیِ ساخته‌شده توسط مدیر (متادیتای _faktorak_manual_invoice = yes)
  *   - پیش‌فاکتورهای ساخته‌شده توسط مشتری (وضعیت سفارش proforma-invoice)
@@ -1648,15 +1692,7 @@ function faktorak_get_manual_invoice_order_ids( $doc_type = 'all' ) {
         );
     }
 
-    $manual_ids = wc_get_orders(
-        array(
-            'limit'      => -1,
-            'return'     => 'ids',
-            'status'     => 'any',
-            'meta_query' => $manual_meta_query, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-        )
-    );
-    $manual_ids = array_map( 'absint', (array) $manual_ids );
+    $manual_ids = faktorak_get_order_ids_by_meta( $manual_meta_query );
 
     // ۲) پیش‌فاکتورهای مشتری (وضعیت proforma-invoice). این‌ها فقط از نوع «پیش‌فاکتور»
     // هستند، بنابراین وقتی فیلتر روی «رسمی» باشد آن‌ها را نمی‌آوریم.
@@ -1721,14 +1757,21 @@ function faktorak_search_order_ids_by_name( $search ) {
         return array();
     }
 
-    $ids = wc_get_orders(
-        array(
-            'limit'  => -1,
-            'return' => 'ids',
-            'status' => 'any',
-            's'      => $search,
-        )
-    );
+    // جستجوی خود ووکامرس (همان که صفحهٔ سفارش‌ها استفاده می‌کند) در هر دو حالت ذخیره‌سازی کار می‌کند.
+    // آرگومان «s» در wc_get_orders فقط در HPOS پشتیبانی می‌شود و در حالت قدیمی چیزی برنمی‌گرداند.
+    $store = WC_Data_Store::load( 'order' );
+    if ( is_object( $store ) && method_exists( $store, 'has_callable' ) && $store->has_callable( 'search_orders' ) ) {
+        $ids = $store->search_orders( $search );
+    } else {
+        $ids = wc_get_orders(
+            array(
+                'limit'  => -1,
+                'return' => 'ids',
+                'status' => 'any',
+                's'      => $search,
+            )
+        );
+    }
 
     return array_map( 'absint', (array) $ids );
 }
@@ -1758,6 +1801,7 @@ function faktorak_manual_invoices_list_page() {
     $allowed_ids = faktorak_get_manual_invoice_order_ids( $doc_type );
 
     $args = array(
+        'type'     => 'shop_order',
         'limit'    => $perpage,
         'paged'    => $paged,
         'orderby'  => 'date',
@@ -1865,8 +1909,11 @@ function faktorak_manual_invoices_list_page() {
                 <?php else : ?>
                     <?php foreach ( $orders as $order ) : ?>
                         <?php
+                        if ( ! $order instanceof WC_Order ) {
+                            continue;
+                        }
                         $order_id             = $order->get_id();
-                        $row_doc_type         = $order->get_meta( '_faktorak_doc_type' );
+                        $row_doc_type        = $order->get_meta( '_faktorak_doc_type' );
                         $doc_label            = ( 'official' === $row_doc_type ) ? 'فاکتور رسمی' : 'پیش‌فاکتور';
                         $admin_invoice_url    = faktorak_get_order_invoice_url( $order_id, 'admin' );
                         $admin_label_url      = faktorak_get_order_shipping_label_url( $order_id, 'admin' );
@@ -1899,7 +1946,7 @@ function faktorak_manual_invoices_list_page() {
                             <td class="faktorak-col-doc" data-label="نوع سند"><?php echo esc_html( $doc_label ); ?></td>
                             <td class="faktorak-col-status" data-label="وضعیت"><?php echo esc_html( wc_get_order_status_name( $order->get_status() ) ); ?></td>
                             <td class="faktorak-col-total" data-label="مبلغ"><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></td>
-                            <td class="faktorak-col-date" data-label="تاریخ"><?php echo esc_html( wc_format_datetime( $order->get_date_created(), 'Y-m-d H:i' ) ); ?></td>
+                            <td class="faktorak-col-date" data-label="تاریخ"><?php echo esc_html( faktorak_format_order_date( $order->get_date_created(), 'Y-m-d H:i' ) ); ?></td>
                             <td class="faktorak-col-actions" data-label="عملیات">
                                 <button
                                     type="button"
@@ -3113,16 +3160,11 @@ function faktorak_get_doc_type_order_ids( $filter ) {
             )
         );
     } elseif ( 'official' === $filter ) {
-        $ids = wc_get_orders(
+        $ids = faktorak_get_order_ids_by_meta(
             array(
-                'limit'      => -1,
-                'return'     => 'ids',
-                'status'     => 'any',
-                'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-                    array(
-                        'key'   => '_faktorak_doc_type',
-                        'value' => 'official',
-                    ),
+                array(
+                    'key'   => '_faktorak_doc_type',
+                    'value' => 'official',
                 ),
             )
         );
@@ -4681,3 +4723,66 @@ function faktorak_process_convert_order_action( $order ) {
     $order->add_order_note( __( 'ایمیل فاکتور به همراه لینک پرداخت برای مشتری ارسال شد.', 'faktorak' ) );
 }
 add_action( 'woocommerce_order_action_faktorak_convert_to_payable', 'faktorak_process_convert_order_action' );
+
+/**
+ * تبدیل تاریخ میلادی به شمسی (محاسبهٔ خالص، بدون وابستگی). خروجی: array( سال، ماه، روز ).
+ */
+function faktorak_gregorian_to_jalali( $gy, $gm, $gd ) {
+    $gy = (int) $gy;
+    $gm = (int) $gm;
+    $gd = (int) $gd;
+    $g_d_m = array( 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 );
+    $gy2   = ( $gm > 2 ) ? ( $gy + 1 ) : $gy;
+    $days  = 355666 + ( 365 * $gy ) + (int) ( ( $gy2 + 3 ) / 4 ) - (int) ( ( $gy2 + 99 ) / 100 ) + (int) ( ( $gy2 + 399 ) / 400 ) + $gd + $g_d_m[ $gm - 1 ];
+    $jy    = -1595 + ( 33 * (int) ( $days / 12053 ) );
+    $days  %= 12053;
+    $jy   += 4 * (int) ( $days / 1461 );
+    $days  %= 1461;
+    if ( $days > 365 ) {
+        $jy   += (int) ( ( $days - 1 ) / 365 );
+        $days  = ( $days - 1 ) % 365;
+    }
+    if ( $days < 186 ) {
+        $jm = 1 + (int) ( $days / 31 );
+        $jd = 1 + ( $days % 31 );
+    } else {
+        $jm = 7 + (int) ( ( $days - 186 ) / 30 );
+        $jd = 1 + ( ( $days - 186 ) % 30 );
+    }
+    return array( $jy, $jm, $jd );
+}
+
+/**
+ * تاریخ سفارش/چاپ برای اسناد چاپی. اگر گزینهٔ «تاریخ شمسی» روشن باشد شمسی، وگرنه همان رفتار قبلی.
+ * فقط نشانه‌های Y، m، d، H و i پشتیبانی می‌شوند؛ نویسهٔ دیگر همان‌طور چاپ می‌شود.
+ *
+ * @param WC_DateTime|DateTimeInterface|null $datetime
+ * @param string                              $format
+ * @return string
+ */
+function faktorak_format_order_date( $datetime, $format = 'Y/m/d' ) {
+    if ( ! $datetime instanceof DateTimeInterface ) {
+        return '';
+    }
+    $settings = Faktorak_Shipping_Invoice_Settings::instance();
+    if ( 'yes' !== $settings->get_setting( 'use_jalali_dates' ) ) {
+        return wc_format_datetime( $datetime, $format );
+    }
+
+    // زمان را به منطقهٔ زمانی سایت می‌بریم (بدون فیلترهای تاریخ وردپرس تا با افزونه‌های دیگر دوبار تبدیل نشود).
+    $local = ( new DateTimeImmutable( '@' . $datetime->getTimestamp() ) )->setTimezone( wp_timezone() );
+    list( $jy, $jm, $jd ) = faktorak_gregorian_to_jalali( $local->format( 'Y' ), $local->format( 'n' ), $local->format( 'j' ) );
+
+    $map = array(
+        'Y' => sprintf( '%04d', $jy ),
+        'm' => sprintf( '%02d', $jm ),
+        'd' => sprintf( '%02d', $jd ),
+        'H' => $local->format( 'H' ),
+        'i' => $local->format( 'i' ),
+    );
+    $out = '';
+    foreach ( str_split( (string) $format ) as $ch ) {
+        $out .= isset( $map[ $ch ] ) ? $map[ $ch ] : $ch;
+    }
+    return $out;
+}

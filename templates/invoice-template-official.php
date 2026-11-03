@@ -76,13 +76,13 @@ $buyer = array(
 );
 
 $order_number = faktorak_get_invoice_number( $order );
-$order_date   = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y/m/d' ) : '';
+$order_date   = $order->get_date_created() ? faktorak_format_order_date( $order->get_date_created(), 'Y/m/d' ) : '';
 $serial       = trim( (string) $order->get_meta( '_faktorak_tax_serial_number' ) );
 $status       = wc_get_order_status_name( $order->get_status() );
 $payment      = trim( (string) $order->get_payment_method_title() );
 $shipping     = trim( (string) $order->get_shipping_method() );
 $transaction  = trim( (string) $order->get_transaction_id() );
-$completed_at = $order->get_date_completed() ? wc_format_datetime( $order->get_date_completed(), 'Y/m/d - H:i' ) : '';
+$completed_at = $order->get_date_completed() ? faktorak_format_order_date( $order->get_date_completed(), 'Y/m/d - H:i' ) : '';
 
 $subtotal           = 0.0;
 $item_discount      = 0.0;

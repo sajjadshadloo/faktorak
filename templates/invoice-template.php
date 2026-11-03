@@ -47,8 +47,8 @@ $recipient_address  = $order->get_billing_address_1()
 $recipient_postcode = $order->get_billing_postcode();
 $recipient_phone    = $order->get_billing_phone();
 $buyer_national_code = faktorak_get_buyer_national_code( $order );
-$order_date         = $order->get_date_created() ? wc_format_datetime( $order->get_date_created(), 'Y-m-d H:i' ) : '';
-$print_date         = wc_format_datetime( new WC_DateTime(), 'Y-m-d H:i' );
+$order_date         = $order->get_date_created() ? faktorak_format_order_date( $order->get_date_created(), 'Y-m-d H:i' ) : '';
+$print_date         = faktorak_format_order_date( new WC_DateTime(), 'Y-m-d H:i' );
 
 // back URL (دسترسی در بالای همین فایل با nonce/توکن تأیید شده است)
 $context  = isset($_GET['context']) ? sanitize_text_field( wp_unslash( $_GET['context'] ) ) : '';

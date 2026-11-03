@@ -1,0 +1,116 @@
+/* Faktorak settings survey: a slim bar in the settings page plus a modal. Scoped; uses the admin UI tokens when present. */
+.fak-survey {
+  position: relative;
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  background: var(--fak-admin-card, #fff);
+  border: 1px solid var(--fak-admin-primary-stroke, #c9d6eb);
+  border-radius: var(--fak-admin-radius, 12px);
+  box-shadow: var(--fak-admin-shadow, 0 8px 22px rgba(21, 54, 119, .05));
+  color: var(--fak-admin-text, #1f2937);
+}
+.fak-survey[hidden] { display: none; }
+.fak-survey__close {
+  position: absolute; inset-block-start: 6px; inset-inline-end: 8px;
+  width: 28px; height: 28px; border: 0; background: transparent; cursor: pointer;
+  font-size: 20px; line-height: 1; color: var(--fak-admin-muted, #6b7280);
+}
+.fak-survey__close:hover, .fak-survey__close:focus-visible { color: var(--fak-admin-title, #111827); }
+.fak-survey__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-inline-end: 26px; }
+.fak-survey__intro { flex: 1 1 320px; min-width: 0; }
+.fak-survey__title { margin: 0 0 2px; padding: 0; font-size: 15px; line-height: 1.7; color: var(--fak-admin-title, #111827); }
+.fak-survey__lead { margin: 0; color: var(--fak-admin-muted, #6b7280); line-height: 1.8; font-size: 13px; }
+
+/* Modal */
+body.fak-survey-lock { overflow: hidden; }
+.fak-survey__modal {
+  position: fixed; inset: 0; z-index: 100001;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; box-sizing: border-box;
+}
+.fak-survey__modal[hidden] { display: none; }
+.fak-survey__backdrop { position: absolute; inset: 0; background: rgba(17, 24, 39, .55); }
+.fak-survey__dialog {
+  position: relative; box-sizing: border-box;
+  width: 100%; max-width: 680px; max-height: 100%; overflow: auto;
+  padding: 24px 26px;
+  background: var(--fak-admin-card, #fff);
+  border-radius: var(--fak-admin-radius, 12px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  color: var(--fak-admin-text, #1f2937);
+}
+.fak-survey__dialog:focus { outline: none; }
+.fak-survey__x {
+  position: absolute; inset-block-start: 10px; inset-inline-end: 12px;
+  width: 32px; height: 32px; border: 0; background: transparent; cursor: pointer;
+  font-size: 22px; line-height: 1; color: var(--fak-admin-muted, #6b7280);
+}
+.fak-survey__x:hover, .fak-survey__x:focus-visible { color: var(--fak-admin-title, #111827); }
+.fak-survey__dialog-title { margin: 0 0 14px; padding-inline-end: 34px; font-size: 17px; line-height: 1.6; color: var(--fak-admin-title, #111827); }
+
+.fak-survey__form { display: grid; gap: 14px; }
+.fak-survey__group { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fak-survey__group legend, .fak-survey__legend { display: block; margin: 0 0 6px; padding: 0; font-weight: 600; }
+.fak-survey__req { font-weight: 400; color: var(--fak-admin-muted, #6b7280); }
+.fak-survey__opt { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; line-height: 1.8; cursor: pointer; }
+/* Own checkbox/radio look: fixed size, no WordPress glow or checkmark pseudo-element, so clicking never shifts or flashes. */
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"],
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="radio"] {
+  -webkit-appearance: none; appearance: none;
+  position: relative; flex: 0 0 18px; float: none;
+  width: 18px; height: 18px; min-width: 18px; min-height: 18px;
+  margin: 5px 0 0; padding: 0;
+  border: 1.5px solid #8a94a6 !important; background: #fff; box-shadow: none; outline: 0;
+  cursor: pointer; transition: none;
+}
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"] { border-radius: 4px; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="radio"] { border-radius: 50%; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"]::before,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="radio"]::before { content: none !important; display: none !important; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"]::after,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="radio"]::after { content: ""; position: absolute; display: none; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:checked { border-color: var(--fak-admin-accent, #153677) !important; }
+/* Some admin skins force a 2px sky-blue border on every input hover/focus; keep ours fixed. */
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:not(:checked):hover,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:not(:checked):focus { border: 1.5px solid #8a94a6 !important; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"]:checked { background: var(--fak-admin-accent, #153677); }
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="checkbox"]:checked::after {
+  display: block; inset-inline-start: 5px; top: 1px; width: 4px; height: 9px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input[type="radio"]:checked::after {
+  display: block; inset: 3px; border-radius: 50%; background: var(--fak-admin-accent, #153677);
+}
+/* No glow or ring in any state; keyboard focus is shown by a light row background instead. */
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:hover,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:focus,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:focus-visible,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:active,
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt input:checked {
+  box-shadow: none !important; outline: 0 !important; -webkit-tap-highlight-color: transparent;
+}
+.fak-survey__modal .fak-survey__dialog .fak-survey__opt:has(input:focus-visible) { background: #f1f4fa; border-radius: 6px; }
+.fak-survey__text textarea { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }
+/* Text field: border colour only on focus, no glow. */
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea,
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea:hover,
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea:focus,
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea:active { box-shadow: none !important; outline: 0 !important; transition: none; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea { border: 1px solid #c3c9d4 !important; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea:hover { border: 1px solid #c3c9d4 !important; }
+.fak-survey__modal .fak-survey__dialog .fak-survey__text textarea:focus { border: 1px solid var(--fak-admin-accent, #153677) !important; }
+.fak-survey__msg { margin: 0; font-weight: 600; }
+.fak-survey__msg.is-error { color: #b32d2e; }
+.fak-survey__msg.is-ok { color: #1a7f37; }
+.fak-survey__actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.fak-survey__modal.is-done .fak-survey__group,
+.fak-survey__modal.is-done .fak-survey__actions { display: none; }
+@media (min-width: 720px) {
+  .fak-survey__form { grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+  .fak-survey__text, .fak-survey__msg, .fak-survey__actions { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .fak-survey { padding: 14px 14px; }
+  .fak-survey__dialog { padding: 20px 16px; }
+}
