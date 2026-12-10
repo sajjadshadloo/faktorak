@@ -5,10 +5,10 @@
   box-sizing: border-box;
 }
 
-/* متغیرهای رنگ و تایپوگرافی باید هم در صفحهٔ مستقل و هم داخل «چاپ گروهی» در
+/* متغیرهای رنگ و تایپوگرافی باید هم در صفحه مستقل و هم داخل «چاپ گروهی» در
    دسترس باشند. در چاپ گروهی فقط محتوای <main class="fak-official-sheet"> بیرون
-   کشیده و در صفحهٔ دیگری جاسازی می‌شود، پس کلاسِ body از دست می‌رود؛ آن‌وقت هر
-   var() تعریف‌نشده می‌ماند و مثلا سربرگ جدول (متن سفید روی زمینهٔ سرمه‌ای)
+   کشیده و در صفحه دیگری جاسازی می‌شود، پس کلاسِ body از دست می‌رود؛ آن‌وقت هر
+   var() تعریف‌نشده می‌ماند و مثلا سربرگ جدول (متن سفید روی زمینه سرمه‌ای)
    سفیدِ روی سفید می‌شد و ناپدید می‌ماند. */
 body.faktorak-official-page,
 .fak-official-sheet {
@@ -20,8 +20,8 @@ body.faktorak-official-page,
   --official-muted: #667085;
   color: var(--official-text);
   font-family: "Estedad", Tahoma, sans-serif;
-  /* هم‌اندازهٔ فاکتور ساده؛ چاپ همین مقدار را به ارث می‌برد. */
-  font-size: 14px;
+  /* هم‌اندازه فاکتور ساده؛ چاپ همین مقدار را به ارث می‌برد. */
+  font-size:  calc(14px * var(--fak-fs, 1));
   line-height: 1.75;
 }
 
@@ -72,7 +72,7 @@ body.faktorak-official-page {
   margin: 0 auto 24px;
   padding: 10mm;
   overflow: hidden;
-  /* بدون بوردر و سایه: برگه روی زمینهٔ سفید است و قاب لازم ندارد.
+  /* بدون بوردر و سایه: برگه روی زمینه سفید است و قاب لازم ندارد.
      فقط نوار سرمه‌ایِ بالا که جزو طراحی سند است باقی می‌ماند.
      min-height هم برداشته شد تا ته برگه فضای خالی نیفتد. */
   border-top: 5px solid var(--official-navy);
@@ -122,20 +122,20 @@ body.faktorak-official-page {
 .fak-official-kicker {
   margin-bottom: 2px;
   color: var(--official-blue);
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
   font-weight: 700;
 }
 
 .fak-official-brand h1 {
   margin: 0;
   color: var(--official-navy);
-  font-size: 17px;
+  font-size:  calc(17px * var(--fak-fs, 1));
   line-height: 1.45;
 }
 
 .fak-official-muted {
   color: var(--official-muted);
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
 }
 
 .fak-official-title {
@@ -149,7 +149,7 @@ body.faktorak-official-page {
 
 .fak-official-title span {
   color: var(--official-navy);
-  font-size: 21px;
+  font-size:  calc(21px * var(--fak-fs, 1));
   font-weight: 900;
   line-height: 1.4;
 }
@@ -157,7 +157,7 @@ body.faktorak-official-page {
 .fak-official-title strong {
   margin-top: 3px;
   color: var(--official-muted);
-  font-size: 11px;
+  font-size:  calc(11px * var(--fak-fs, 1));
 }
 
 .fak-official-document-meta {
@@ -180,7 +180,7 @@ body.faktorak-official-page {
 .fak-official-document-meta dd {
   margin: 0;
   padding: 4px 7px;
-  font-size: 9.5px;
+  font-size:  calc(9.5px * var(--fak-fs, 1));
 }
 
 .fak-official-document-meta dt {
@@ -213,7 +213,7 @@ body.faktorak-official-page {
   align-items: center;
   gap: 7px;
   color: var(--official-navy);
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
 }
 
 .fak-official-party h2 {
@@ -230,7 +230,7 @@ body.faktorak-official-page {
   border-radius: 50%;
   background: var(--official-navy);
   color: #fff;
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
   place-items: center;
 }
 
@@ -258,7 +258,7 @@ body.faktorak-official-page {
 
 /* ردیف نام: برچسبش بلندترین برچسب این جدول است و در ستون نصفه، مقدار را به خط
    دوم می‌شکست و ارتفاع ردیف‌ها را به‌هم می‌ریخت. تمام‌عرض که باشد یک‌خطی می‌ماند
-   و فاصله‌ها با بقیهٔ ردیف‌ها یکسان می‌شود. */
+   و فاصله‌ها با بقیه ردیف‌ها یکسان می‌شود. */
 .fak-official-party-grid > div.wide > strong {
   white-space: nowrap;
   overflow: hidden;
@@ -280,7 +280,7 @@ body.faktorak-official-page {
   flex: 0 0 auto;
   margin: 0;
   color: var(--official-muted);
-  font-size: 8.5px;
+  font-size:  calc(8.5px * var(--fak-fs, 1));
   white-space: nowrap;
 }
 
@@ -288,7 +288,7 @@ body.faktorak-official-page {
   min-width: 0;
   flex: 1 1 auto;
   overflow-wrap: anywhere;
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
   font-weight: 600;
   text-align: right;
 }
@@ -317,7 +317,7 @@ body.faktorak-official-page {
 
 .fak-official-section-title > div {
   color: var(--official-muted);
-  font-size: 9px;
+  font-size:  calc(9px * var(--fak-fs, 1));
 }
 
 .fak-official-table-wrap {
@@ -343,7 +343,7 @@ body.faktorak-official-page {
   border-bottom: 1px solid #dbe4ef;
   text-align: center;
   vertical-align: middle;
-  font-size: 9px;
+  font-size:  calc(9px * var(--fak-fs, 1));
 }
 
 .fak-official-items th:last-child,
@@ -358,7 +358,7 @@ body.faktorak-official-page {
 .fak-official-items th {
   background: var(--official-navy);
   color: #fff;
-  font-size: 8.5px;
+  font-size:  calc(8.5px * var(--fak-fs, 1));
   font-weight: 700;
   white-space: nowrap;
 }
@@ -409,7 +409,7 @@ body.faktorak-official-page {
 .fak-official-notes h2 {
   margin: 0 0 7px;
   color: var(--official-navy);
-  font-size: 11px;
+  font-size:  calc(11px * var(--fak-fs, 1));
 }
 
 .fak-official-order-details dl {
@@ -422,7 +422,7 @@ body.faktorak-official-page {
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px dashed #d6e0eb;
-  font-size: 9.5px;
+  font-size:  calc(9.5px * var(--fak-fs, 1));
 }
 
 .fak-official-order-details dl > div:last-child {
@@ -450,7 +450,7 @@ body.faktorak-official-page {
 .fak-official-totals td {
   padding: 6px 9px;
   border-bottom: 1px solid #dbe4ef;
-  font-size: 9.5px;
+  font-size:  calc(9.5px * var(--fak-fs, 1));
 }
 
 .fak-official-totals tr:last-child th,
@@ -460,7 +460,7 @@ body.faktorak-official-page {
 
 .fak-official-totals th {
   background: #f8fafc;
-  color: #475467;
+  color: var(--fak-soft-ink, #475467);
   text-align: right;
   font-weight: 600;
 }
@@ -480,7 +480,7 @@ body.faktorak-official-page {
   padding-bottom: 8px;
   background: var(--official-navy);
   color: #fff;
-  font-size: 11px;
+  font-size:  calc(11px * var(--fak-fs, 1));
 }
 
 .fak-official-notes {
@@ -493,7 +493,7 @@ body.faktorak-official-page {
 
 .fak-official-notes p {
   margin: 3px 0;
-  font-size: 9.5px;
+  font-size:  calc(9.5px * var(--fak-fs, 1));
 }
 
 .fak-official-signatures {
@@ -509,9 +509,9 @@ body.faktorak-official-page {
   min-height: 27mm;
   padding-top: 7px;
   border-top: 1px solid #8291a5;
-  color: #475467;
+  color: var(--fak-soft-ink, #475467);
   text-align: center;
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
 }
 
 .fak-official-signatures img {
@@ -527,7 +527,7 @@ body.faktorak-official-page {
   padding-top: 2mm;
   border-top: 1px dashed #c5d0de;
   color: var(--official-muted);
-  font-size: 8px;
+  font-size:  calc(8px * var(--fak-fs, 1));
   text-align: center;
 }
 
@@ -566,7 +566,7 @@ body.faktorak-official-page {
     print-color-adjust: exact !important;
   }
 
-  /* پس‌زمینهٔ آبیِ صفحه نباید روی کاغذ بیفتد؛ کاغذ کاملاً سفید است. */
+  /* پس‌زمینه آبیِ صفحه نباید روی کاغذ بیفتد؛ کاغذ کاملاً سفید است. */
   html,
   body.faktorak-official-page {
     margin: 0;
@@ -579,13 +579,13 @@ body.faktorak-official-page {
     display: none !important;
   }
 
-  /* فقط قابِ نمایشیِ صفحه حذف می‌شود؛ اندازهٔ فونت‌ها همان مقادیر روی صفحه
+  /* فقط قابِ نمایشیِ صفحه حذف می‌شود؛ اندازه فونت‌ها همان مقادیر روی صفحه
      می‌ماند (مثل فاکتور ساده) تا خروجی چاپ ریز نشود. */
   .fak-official-sheet {
     width: 100%;
     min-height: 0;
     margin: 0;
-    /* چون @page margin نداریم، حاشیهٔ کاغذ از همین padding می‌آید. */
+    /* چون @page margin نداریم، حاشیه کاغذ از همین padding می‌آید. */
     padding: 8mm;
     border: 0;
     border-radius: 0;
@@ -612,6 +612,6 @@ body.faktorak-official-page {
   display: block;
   margin-top: 2px;
   color: var(--official-muted);
-  font-size: 9px;
+  font-size:  calc(9px * var(--fak-fs, 1));
   direction: ltr;
 }

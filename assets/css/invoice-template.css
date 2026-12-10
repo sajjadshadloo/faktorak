@@ -5,7 +5,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-size: 14px;
+  font-size:  calc(14px * var(--fak-fs, 1));
   color: #000;
   line-height: 1.8;
   font-family: "Estedad", sans-serif !important;
@@ -43,13 +43,13 @@ body {
   flex-wrap: wrap;
 }
 .shop-name {
-  font-size: 18px;
+  font-size:  calc(18px * var(--fak-fs, 1));
   font-weight: 700;
   margin: 0 0 4px;
 }
 .muted {
-  color: #6b7280;
-  font-size: 12px;
+  color: var(--fak-soft-ink, #6b7280);
+  font-size:  calc(12px * var(--fak-fs, 1));
 }
 
 /* لوگو کاملاً منعطف برای هر نسبت تصویر */
@@ -78,23 +78,23 @@ body {
 }
 .order-title {
   font-weight: 700;
-  font-size: 16px;
+  font-size:  calc(16px * var(--fak-fs, 1));
   margin: 0 0 4px;
 }
 .badge {
   display: inline-block;
   background: #f3f4f6;
   border: 1px dashed #e5e7eb;
-  color: #6b7280;
+  color: var(--fak-soft-ink, #6b7280);
   padding: 4px 8px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   margin-left: 6px;
 }
 
 .invoice-title {
   text-align: center;
-  font-size: 22px;
+  font-size:  calc(22px * var(--fak-fs, 1));
   font-weight: 800;
   margin: 10px 0 20px;
 }
@@ -220,7 +220,7 @@ th.final {
 .print-buttons {
   text-align: center;
 }
-/* دکمهٔ کپی یک <button> واقعی است؛ برخلاف <a> فونت را از body ارث نمی‌برد. */
+/* دکمه کپی یک <button> واقعی است؛ برخلاف <a> فونت را از body ارث نمی‌برد. */
 button.button {
   font: inherit;
   line-height: 1.8;
@@ -314,8 +314,8 @@ button.button {
 .fak-item-sku {
   display: block;
   margin-top: 2px;
-  color: #6b7280;
-  font-size: 11px;
+  color: var(--fak-soft-ink, #6b7280);
+  font-size:  calc(11px * var(--fak-fs, 1));
   direction: ltr;
   text-align: right;
 }

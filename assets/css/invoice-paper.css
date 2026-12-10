@@ -1,15 +1,15 @@
 /* ---------------------------------------------------------------------------
    کاغذ فاکتور — مشترک بین قالب کلاسیک، مدرن و رسمی، تکی و گروهی.
 
-   بدون هیچ تنظیم یا @page: در چاپ، مرورگر عرض کاغذی را که کاربر در پنجرهٔ چاپ
+   بدون هیچ تنظیم یا @page: در چاپ، مرورگر عرض کاغذی را که کاربر در پنجره چاپ
    انتخاب کرده می‌داند و Media Query چاپ با همان عرض سنجیده می‌شود. پس:
    - هر کاغذ: سند تمام عرض قابل‌چاپ را می‌گیرد (نه ۹۰۰px ثابت).
    - کاغذ باریک‌تر از 170mm (A5، B5، …): اندازه‌ها متناسب با عرض ~۱۳۰mm کوچک می‌شوند.
 
    نکته‌ها:
-   - از vw استفاده نشده؛ کروم آن را در چاپ نسبت به پنجرهٔ مرورگر حساب می‌کند نه کاغذ.
-   - اندازهٔ کاغذ قفل نشده تا گزینهٔ Paper size در پنجرهٔ چاپ بماند.
-   - همهٔ سلکتورها با «.faktorak-scope» (کلاس body در هر سه قالب و چاپ گروهی) شروع
+   - از vw استفاده نشده؛ کروم آن را در چاپ نسبت به پنجره مرورگر حساب می‌کند نه کاغذ.
+   - اندازه کاغذ قفل نشده تا گزینه Paper size در پنجره چاپ بماند.
+   - همه سلکتورها با «.faktorak-scope» (کلاس body در هر سه قالب و چاپ گروهی) شروع
      می‌شوند تا از قوانین هم‌نام استایل خودِ قالب سنگین‌تر باشند؛ این فایل بعد از
      استایل قالب هم لود می‌شود.
 --------------------------------------------------------------------------- */
@@ -43,7 +43,7 @@
     border: 0 !important;
   }
 
-  /* رسمی: حاشیهٔ کاغذ همان حاشیهٔ پنجرهٔ چاپ است. */
+  /* رسمی: حاشیه کاغذ همان حاشیه پنجره چاپ است. */
   .faktorak-scope .fak-official-sheet {
     width: 100% !important;
     max-width: none !important;
@@ -77,30 +77,30 @@
   .faktorak-scope .fak-header { gap: 10px; padding-bottom: 10px; margin-bottom: 10px; }
   .faktorak-scope .fak-brand { gap: 10px; }
   .faktorak-scope .fak-logo { width: 52px; height: 52px; padding: 4px; border-radius: 8px; }
-  .faktorak-scope .fak-store h1 { font-size: 15px; margin-bottom: 3px; }
+  .faktorak-scope .fak-store h1 { font-size:  calc(15px * var(--fak-fs, 1)); margin-bottom: 3px; }
   .faktorak-scope .fak-store .meta,
-  .faktorak-scope .fak-invoice-id .meta { font-size: 10.5px; line-height: 1.6; }
-  .faktorak-scope .fak-invoice-id h2 { font-size: 16px; }
-  .faktorak-scope .fak-invoice-id .badge { font-size: 10.5px; padding: 3px 7px; margin-bottom: 4px; }
+  .faktorak-scope .fak-invoice-id .meta { font-size:  calc(10.5px * var(--fak-fs, 1)); line-height: 1.6; }
+  .faktorak-scope .fak-invoice-id h2 { font-size:  calc(16px * var(--fak-fs, 1)); }
+  .faktorak-scope .fak-invoice-id .badge { font-size:  calc(10.5px * var(--fak-fs, 1)); padding: 3px 7px; margin-bottom: 4px; }
   .faktorak-scope .fak-brand-hr { height: 3px; margin: 6px 0 10px; }
   .faktorak-scope .fak-cards { gap: 8px; margin-bottom: 10px; }
   .faktorak-scope .fak-card { padding: 9px 10px; border-radius: 8px; }
-  .faktorak-scope .fak-card h3 { font-size: 11px; margin-bottom: 5px; }
-  .faktorak-scope .fak-card .row { font-size: 10.5px; line-height: 1.7; }
+  .faktorak-scope .fak-card h3 { font-size:  calc(11px * var(--fak-fs, 1)); margin-bottom: 5px; }
+  .faktorak-scope .fak-card .row { font-size:  calc(10.5px * var(--fak-fs, 1)); line-height: 1.7; }
   .faktorak-scope .fak-items thead th,
-  .faktorak-scope .fak-items tbody td { font-size: 10.5px; padding: 6px 7px; }
-  .faktorak-scope .fak-item-sku { font-size: 9px; }
+  .faktorak-scope .fak-items tbody td { font-size:  calc(10.5px * var(--fak-fs, 1)); padding: 6px 7px; }
+  .faktorak-scope .fak-item-sku { font-size:  calc(9px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-item-image { width: 30px; height: 30px; }
   .faktorak-scope .fak-item-cell.has-image { gap: 6px; }
   .faktorak-scope .fak-total { grid-template-columns: 1fr 210px; gap: 10px; margin-top: 8px; }
-  .faktorak-scope .fak-total .box .row { font-size: 11px; padding: 5px 9px; gap: 8px; }
+  .faktorak-scope .fak-total .box .row { font-size:  calc(11px * var(--fak-fs, 1)); padding: 5px 9px; gap: 8px; }
   .faktorak-scope .fak-summary { gap: 8px; margin-bottom: 8px; }
-  .faktorak-scope .fak-note { font-size: 10.5px; padding: 7px 10px; border-radius: 8px; }
+  .faktorak-scope .fak-note { font-size:  calc(10.5px * var(--fak-fs, 1)); padding: 7px 10px; border-radius: 8px; }
   .faktorak-scope .fak-stamp { padding: 6px; border-radius: 8px; }
   .faktorak-scope .fak-stamp img { max-width: 70px; max-height: 36px; margin: 0 auto 3px; }
   .faktorak-scope .fak-stamp .cap,
   .faktorak-scope .fak-qr .meta,
-  .faktorak-scope .fak-thanks { font-size: 9.5px; }
+  .faktorak-scope .fak-thanks { font-size:  calc(9.5px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-footer { gap: 10px; margin-top: 8px; }
   .faktorak-scope .fak-qr { padding: 6px; gap: 8px; border-radius: 8px; }
   .faktorak-scope .fak-qr .faktorak-qr img,
@@ -110,11 +110,11 @@
   .faktorak-scope .fak-card .row { line-height: 1.55; }
 
   /* ---------- کلاسیک ---------- */
-  body.faktorak-scope { font-size: 12px; line-height: 1.7; }
+  body.faktorak-scope { font-size:  calc(12px * var(--fak-fs, 1)); line-height: 1.7; }
   .faktorak-scope .header-grid { gap: 10px; padding: 6px 0 10px; margin-bottom: 10px; }
   .faktorak-scope .logo-box { width: 90px; height: 68px; }
-  .faktorak-scope .order-title { font-size: 14px; }
-  .faktorak-scope .muted { font-size: 10.5px; }
+  .faktorak-scope .order-title { font-size:  calc(14px * var(--fak-fs, 1)); }
+  .faktorak-scope .muted { font-size:  calc(10.5px * var(--fak-fs, 1)); }
   .faktorak-scope .badge { padding: 3px 6px; }
   .faktorak-scope table.products-table th,
   .faktorak-scope table.products-table td,
@@ -126,51 +126,51 @@
   .faktorak-scope .faktorak-invoice-notes { padding: 8px 10px; }
 
   /* ---------- رسمی ---------- */
-  .faktorak-scope .fak-official-sheet { font-size: 11px; line-height: 1.55; }
+  .faktorak-scope .fak-official-sheet { font-size:  calc(11px * var(--fak-fs, 1)); line-height: 1.55; }
   .faktorak-scope .fak-official-header { gap: 3mm; padding-bottom: 3mm; }
   .faktorak-scope .fak-official-logo { width: 12mm; height: 12mm; }
-  .faktorak-scope .fak-official-brand h1 { font-size: 13px; }
-  .faktorak-scope .fak-official-title span { font-size: 16px; }
-  .faktorak-scope .fak-official-title strong { font-size: 9.5px; }
+  .faktorak-scope .fak-official-brand h1 { font-size:  calc(13px * var(--fak-fs, 1)); }
+  .faktorak-scope .fak-official-title span { font-size:  calc(16px * var(--fak-fs, 1)); }
+  .faktorak-scope .fak-official-title strong { font-size:  calc(9.5px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-kicker,
-  .faktorak-scope .fak-official-muted { font-size: 8.5px; }
+  .faktorak-scope .fak-official-muted { font-size:  calc(8.5px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-document-meta dt,
-  .faktorak-scope .fak-official-document-meta dd { padding: 2px 5px; font-size: 8.5px; }
+  .faktorak-scope .fak-official-document-meta dd { padding: 2px 5px; font-size:  calc(8.5px * var(--fak-fs, 1)); }
 
   /* مشخصات فروشنده/خریدار: در عرض A5 هر کارت ~۶۰mm است؛ دو ستون له می‌شد، تک‌ستون تمیز است. */
   .faktorak-scope .fak-official-parties { gap: 3mm; margin-top: 3mm; }
   .faktorak-scope .fak-official-party { border-radius: 6px; }
   .faktorak-scope .fak-official-party h2,
-  .faktorak-scope .fak-official-section-title h2 { font-size: 10.5px; gap: 5px; }
+  .faktorak-scope .fak-official-section-title h2 { font-size:  calc(10.5px * var(--fak-fs, 1)); gap: 5px; }
   .faktorak-scope .fak-official-party h2 { padding: 4px 7px; }
   .faktorak-scope .fak-official-party h2 span,
-  .faktorak-scope .fak-official-section-title h2 span { width: 17px; height: 17px; font-size: 9px; }
+  .faktorak-scope .fak-official-section-title h2 span { width: 17px; height: 17px; font-size:  calc(9px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-party-grid { grid-template-columns: 1fr; padding: 2px 7px 4px; }
   .faktorak-scope .fak-official-party-grid > div { padding: 3px 2px; gap: 4px; }
-  .faktorak-scope .fak-official-party-grid small { font-size: 8px; }
-  .faktorak-scope .fak-official-party-grid strong { font-size: 9.5px; }
+  .faktorak-scope .fak-official-party-grid small { font-size:  calc(8px * var(--fak-fs, 1)); }
+  .faktorak-scope .fak-official-party-grid strong { font-size:  calc(9.5px * var(--fak-fs, 1)); }
 
   /* جدول اقلام: ستون ردیف کمی پهن‌تر تا عنوانش نشکند؛ فونت و فاصله فشرده‌تر. */
   .faktorak-scope .fak-official-items { margin-top: 3mm; }
   .faktorak-scope .fak-official-items th,
-  .faktorak-scope .fak-official-items td { padding: 4px 3px; font-size: 8.5px; }
-  .faktorak-scope .fak-official-items th { font-size: 8px; }
+  .faktorak-scope .fak-official-items td { padding: 4px 3px; font-size:  calc(8.5px * var(--fak-fs, 1)); }
+  .faktorak-scope .fak-official-items th { font-size:  calc(8px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-items .row-number { width: 7%; }
   .faktorak-scope .fak-official-items th:nth-child(2) { width: 34%; }
   .faktorak-scope .fak-official-items th:nth-child(3) { width: 9%; }
 
   .faktorak-scope .fak-official-summary { gap: 3mm; margin-top: 3mm; }
   .faktorak-scope .fak-official-summary td,
-  .faktorak-scope .fak-official-summary th { padding: 4px 7px; font-size: 9px; }
+  .faktorak-scope .fak-official-summary th { padding: 4px 7px; font-size:  calc(9px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-order-details { padding: 6px 8px; }
   .faktorak-scope .fak-official-order-details h2,
-  .faktorak-scope .fak-official-notes h2 { font-size: 10px; margin-bottom: 4px; }
+  .faktorak-scope .fak-official-notes h2 { font-size:  calc(10px * var(--fak-fs, 1)); margin-bottom: 4px; }
   .faktorak-scope .fak-official-notes { margin-top: 3mm; padding: 5px 8px; }
-  .faktorak-scope .fak-official-notes p { font-size: 8.5px; }
+  .faktorak-scope .fak-official-notes p { font-size:  calc(8.5px * var(--fak-fs, 1)); }
 
-  /* امضاها و پانوشت: کوتاه‌تر تا با بقیهٔ سند در یک برگهٔ A5 بماند. */
+  /* امضاها و پانوشت: کوتاه‌تر تا با بقیه سند در یک برگه A5 بماند. */
   .faktorak-scope .fak-official-signatures { gap: 8mm; margin-top: 4mm; }
-  .faktorak-scope .fak-official-signatures > div { min-height: 14mm; padding-top: 4px; font-size: 9px; }
+  .faktorak-scope .fak-official-signatures > div { min-height: 14mm; padding-top: 4px; font-size:  calc(9px * var(--fak-fs, 1)); }
   .faktorak-scope .fak-official-signatures img { max-width: 26mm; max-height: 14mm; }
-  .faktorak-scope .fak-official-legal-note { margin-top: 2mm; padding-top: 1.5mm; font-size: 7.5px; }
+  .faktorak-scope .fak-official-legal-note { margin-top: 2mm; padding-top: 1.5mm; font-size:  calc(7.5px * var(--fak-fs, 1)); }
 }

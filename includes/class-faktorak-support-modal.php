@@ -28,6 +28,9 @@ class Faktorak_Support_Modal {
         $telegram = self::clean_handle( self::setting( 'FAKTORAK_SUPPORT_TELEGRAM', 'sajjadshadloo' ) );
         $bale     = self::clean_handle( self::setting( 'FAKTORAK_SUPPORT_BALE', 'sajjadshadloo' ) );
         $whatsapp = preg_replace( '/\D+/', '', self::setting( 'FAKTORAK_SUPPORT_WHATSAPP' ) );
+        if ( 0 === strpos( $whatsapp, '0' ) ) {
+            $whatsapp = '98' . substr( $whatsapp, 1 );
+        }
 
         return compact( 'name', 'site', 'phone', 'telegram', 'bale', 'whatsapp' );
     }
@@ -49,7 +52,7 @@ class Faktorak_Support_Modal {
                     <div>
                         <span class="faktorak-support-kicker">پشتیبانی و پیشنهاد توسعه</span>
                         <h2>ارتباط با توسعه‌دهنده فاکتورک</h2>
-                        <p>برای گزارش مشکل، پیشنهاد قابلیت جدید یا توسعه اختصاصی افزونه‌های ووکامرس از مسیرهای ارتباطی روبه‌رو پیام بدهید.</p>
+                        <p>برای گزارش مشکل، پیشنهاد قابلیت جدید یا توسعه اختصاصی افزونه‌های ووکامرس از مسیرهای ارتباطی زیر پیام بدهید.</p>
 
                         <div class="faktorak-support-person">
                             <img class="faktorak-support-avatar" src="<?php echo esc_url( self::developer_image_url() ); ?>" alt="<?php echo esc_attr( $data['name'] ); ?>">

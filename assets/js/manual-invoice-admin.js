@@ -282,7 +282,9 @@ jQuery(function ($) {
   }
 
   function formatAmount(value) {
-    return Math.max(0, Math.round(Number(value) || 0)).toLocaleString("en-US");
+    return Math.max(0, Math.round(Number(value) || 0))
+      .toLocaleString("en-US")
+      .replace(/\d/g, function (d) { return "۰۱۲۳۴۵۶۷۸۹"[Number(d)]; });
   }
 
   function updateTotals() {
@@ -345,7 +347,7 @@ jQuery(function ($) {
     updateTotals
   );
 
-  // ردیف‌های هزینهٔ اضافه: افزودن/حذف
+  // ردیف‌های هزینه اضافه: افزودن/حذف
   const $extraFees = $("#faktorak-extra-fees");
 
   $("#faktorak-add-extra-fee").on("click", function (e) {

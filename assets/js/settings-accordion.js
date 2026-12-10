@@ -1,10 +1,10 @@
 /**
- * فاکتورک: بخش‌های صفحهٔ تنظیمات جمع‌شونده می‌شوند (آکاردئون).
+ * فاکتورک: بخش‌های صفحه تنظیمات جمع‌شونده می‌شوند (آکاردئون).
  *
  * فقط با جاوااسکریپت اضافه می‌شود؛ HTML صفحه را تغییر نمی‌دهد. برای حذف: این فایل،
  * settings-accordion.css و بلوک enqueue آن در includes/functions.php را پاک کنید.
  *
- * - هر بخش یک خط خلاصهٔ وضعیت دارد و فقط با کلیک باز می‌شود. یک بخش باز می‌ماند.
+ * - هر بخش یک خط خلاصه وضعیت دارد و فقط با کلیک باز می‌شود. یک بخش باز می‌ماند.
  * - بخش باز در آدرس صفحه (#fak-sec-2) نگه داشته می‌شود، پس لینک و رفرش درست کار می‌کنند.
  */
 (function () {
@@ -31,7 +31,7 @@
     return select && select.options[select.selectedIndex] ? select.options[select.selectedIndex].text.trim() : '';
   }
 
-  /** خلاصهٔ هر بخش، از مقدارهای فعلی فرم. ترتیب = ترتیب بخش‌ها در صفحه. */
+  /** خلاصه هر بخش، از مقدارهای فعلی فرم. ترتیب = ترتیب بخش‌ها در صفحه. */
   var summarizers = [
     function () {
       var name = field('sender_name');
@@ -48,7 +48,7 @@
     },
     function () {
       var mode = form.querySelector('[name$="[print_field_mode]"]:checked');
-      return mode && mode.value === 'selected' ? 'فقط موارد انتخاب‌شده' : 'همهٔ موارد';
+      return mode && mode.value === 'selected' ? 'فقط موارد انتخاب‌شده' : 'همه موارد';
     },
   ];
 
@@ -56,7 +56,7 @@
     var heading = section.querySelector('.fak-section-heading');
     if (!heading) return null;
 
-    // همهٔ محتوای بخش (جز عنوان) داخل یک جعبه می‌رود تا بسته‌شدنش ساده باشد.
+    // همه محتوای بخش (جز عنوان) داخل یک جعبه می‌رود تا بسته‌شدنش ساده باشد.
     var body = document.createElement('div');
     body.className = 'fak-acc-body';
     body.id = 'fak-sec-body-' + (index + 1);
@@ -105,7 +105,7 @@
   items.forEach(function (it) {
     function toggle() {
       var isOpen = it.section.classList.contains('is-open');
-      // بستن بخش باز هم مجاز است؛ همهٔ بخش‌ها می‌توانند بسته باشند.
+      // بستن بخش باز هم مجاز است؛ همه بخش‌ها می‌توانند بسته باشند.
       if (isOpen) {
         it.section.classList.remove('is-open');
         it.heading.setAttribute('aria-expanded', 'false');

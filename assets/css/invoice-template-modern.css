@@ -41,11 +41,11 @@
   display: block; /* جلوگیری از فاصله‌های ناخواسته */
 }
 .fak-store h1 {
-  font-size: 20px;
+  font-size:  calc(20px * var(--fak-fs, 1));
   margin: 0 0 6px;
 }
 .fak-store .meta {
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   color: var(--fak-muted);
   line-height: 1.8;
 }
@@ -59,15 +59,15 @@
   color: var(--fak-muted);
   padding: 6px 10px;
   border-radius: 10px;
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   margin-bottom: 8px;
 }
 .fak-invoice-id h2 {
   margin: 0 0 4px;
-  font-size: 22px;
+  font-size:  calc(22px * var(--fak-fs, 1));
 }
 .fak-invoice-id .meta {
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   color: var(--fak-muted);
 }
 .fak-cards {
@@ -84,11 +84,11 @@
 }
 .fak-card h3 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size:  calc(14px * var(--fak-fs, 1));
   color: var(--fak-muted);
 }
 .fak-card .row {
-  font-size: 13px;
+  font-size:  calc(13px * var(--fak-fs, 1));
   line-height: 1.9;
 }
 .fak-summary {
@@ -106,8 +106,8 @@
   border-radius: 12px;
   background: var(--fak-soft);
   padding: 14px;
-  font-size: 13px;
-  color: #374151;
+  font-size:  calc(13px * var(--fak-fs, 1));
+  color: var(--fak-soft-ink, #374151);
 }
 .fak-stamp {
   border: 1px dashed var(--fak-border);
@@ -126,7 +126,7 @@
   margin: 0 auto 6px;
 }
 .fak-stamp .cap {
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   color: var(--fak-muted);
 }
 table.fak-items {
@@ -144,13 +144,13 @@ table.fak-items {
 .fak-items thead th {
   background: var(--fak-soft);
   font-weight: 600;
-  font-size: 13px;
+  font-size:  calc(13px * var(--fak-fs, 1));
   text-align: center;
   padding: 12px;
   border-bottom: 1px solid var(--fak-border);
 }
 .fak-items tbody td {
-  font-size: 13px;
+  font-size:  calc(13px * var(--fak-fs, 1));
   padding: 12px;
   border-bottom: 1px solid var(--fak-border);
   text-align: center;
@@ -184,7 +184,7 @@ table.fak-items {
   grid-template-columns: 1fr auto;
   gap: 12px;
   padding: 12px 14px;
-  font-size: 14px;
+  font-size:  calc(14px * var(--fak-fs, 1));
   border-bottom: 1px solid var(--fak-border);
 }
 .fak-total .box .row:last-child {
@@ -218,13 +218,13 @@ table.fak-items {
   display: block;
 }
 .fak-qr .meta {
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
   color: var(--fak-muted);
 }
 .fak-thanks {
   text-align: left;
   color: var(--fak-muted);
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
 }
 .fak-brand-hr {
   height: 4px;
@@ -251,7 +251,7 @@ table.fak-items {
   text-decoration: none;
   background: var(--fak-primary);
   color: #fff;
-  font-size: 13px;
+  font-size:  calc(13px * var(--fak-fs, 1));
   border: 0;
   cursor: pointer;
 }
@@ -325,7 +325,7 @@ table.fak-items {
   display: block;
   margin-top: 3px;
   color: var(--fak-muted);
-  font-size: 11px;
+  font-size:  calc(11px * var(--fak-fs, 1));
   direction: ltr;
 }
 

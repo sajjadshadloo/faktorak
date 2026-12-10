@@ -1,6 +1,6 @@
 <?php
 /**
- * معرفی کم‌مزاحمت فاکتورک پرو در نسخهٔ رایگان.
+ * معرفی کم‌مزاحمت فاکتورک پرو در نسخه رایگان.
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -29,14 +29,14 @@ class Faktorak_Pro_Promotion {
         return $links;
     }
 
-    /** جملهٔ کم‌رنگ بالای فهرست سفارش‌ها (HPOS). */
+    /** جمله کم‌رنگ بالای فهرست سفارش‌ها (HPOS). */
     public static function hpos_orders_hint( $order_type, $which = 'top' ) {
         if ( 'top' === $which && 'shop_order' === $order_type ) {
             self::render_orders_hint();
         }
     }
 
-    /** جملهٔ کم‌رنگ بالای فهرست سفارش‌ها (حالت قدیمی). */
+    /** جمله کم‌رنگ بالای فهرست سفارش‌ها (حالت قدیمی). */
     public static function legacy_orders_hint() {
         $screen = get_current_screen();
         if ( $screen && 'shop_order' === $screen->post_type ) {
@@ -84,7 +84,7 @@ class Faktorak_Pro_Promotion {
 
     public static function redirect_to_action() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'شما اجازهٔ دسترسی به این صفحه را ندارید.', 'faktorak' ) );
+            wp_die( esc_html__( 'شما اجازه دسترسی به این صفحه را ندارید.', 'faktorak' ) );
         }
 
         if ( self::is_installed() ) {
@@ -95,7 +95,7 @@ class Faktorak_Pro_Promotion {
         exit;
     }
 
-    /** استایل منو و دکمهٔ پرو از راه API صف‌بندی وردپرس، نه تگ style درون‌خطی. */
+    /** استایل منو و دکمه پرو از راه API صف‌بندی وردپرس، نه تگ style درون‌خطی. */
     public static function enqueue_styles() {
         if ( self::is_active() || ! current_user_can( 'manage_options' ) ) {
             return;
@@ -123,7 +123,7 @@ class Faktorak_Pro_Promotion {
         $dismiss_url = wp_nonce_url( admin_url( 'admin-post.php?action=faktorak_dismiss_pro_announcement' ), 'faktorak_dismiss_pro_announcement' );
         ?>
         <div class="notice notice-info" dir="rtl">
-            <p><strong>فاکتورک پرو:</strong> حمل‌ونقل پیشرفته: هزینهٔ ارسال را بر اساس شهر، استان، وزن و مبلغ خرید تنظیم کن. به‌علاوه رهگیری مرسوله با پیامک خودکار، کارت‌به‌کارت با تأیید فیش، و قالب‌های پیشرفته فاکتور و برچسب.</p>
+            <p><strong>فاکتورک پرو:</strong> حمل‌ونقل پیشرفته: هزینه ارسال را بر اساس شهر، استان، وزن و مبلغ خرید تنظیم کن. به‌علاوه رهگیری مرسوله با پیامک خودکار، کارت‌به‌کارت با تأیید فیش، و قالب‌های پیشرفته فاکتور و برچسب.</p>
             <p><a class="button button-primary" href="<?php echo esc_url( self::action_url() ); ?>"><?php echo esc_html( self::action_label() ); ?></a>
                 <a style="margin-right:12px" href="<?php echo esc_url( $dismiss_url ); ?>">دیگر نمایش نده</a></p>
         </div>
@@ -132,7 +132,7 @@ class Faktorak_Pro_Promotion {
 
     public static function dismiss_announcement() {
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'شما اجازهٔ دسترسی به این صفحه را ندارید.', 'faktorak' ) );
+            wp_die( esc_html__( 'شما اجازه دسترسی به این صفحه را ندارید.', 'faktorak' ) );
         }
         check_admin_referer( 'faktorak_dismiss_pro_announcement' );
         update_user_meta( get_current_user_id(), self::DISMISSED_META, '1' );

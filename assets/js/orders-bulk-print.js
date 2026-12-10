@@ -31,7 +31,7 @@
 
   // دکمه‌های دیگرِ همان فرم (فیلتر، جستجو) نباید تب جدید باز کنند.
   function bindOtherSubmits() {
-    // 'order-query-submit' دکمهٔ فیلترِ HPOS است و 'post-query-submit' مالِ حالت قدیمی.
+    // 'order-query-submit' دکمه فیلترِ HPOS است و 'post-query-submit' مالِ حالت قدیمی.
     [
       'order-query-submit',
       'post-query-submit',

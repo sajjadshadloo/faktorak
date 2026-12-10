@@ -1,15 +1,15 @@
 /**
- * فاکتورک: چاپ رسید حرارتی روی برچسب با اندازهٔ ثابت.
+ * فاکتورک: چاپ رسید حرارتی روی برچسب با اندازه ثابت.
  *
  * - رسید کوتاه: اگر کمی بلندتر از برچسب باشد، فقط کمی کوچک می‌شود تا در یک برگه جا شود.
  * - رسید بلند: به‌جای ریز کردن متن، اقلام بین چند برگه تقسیم می‌شود. هر برگه عنوان
- *   «ادامه» و شمارهٔ برگه دارد و جمع‌ها فقط پایان آخرین برگه می‌آیند.
+ *   «ادامه» و شماره برگه دارد و جمع‌ها فقط پایان آخرین برگه می‌آیند.
  *
  * تنظیمات از window.faktorakPrintFit می‌آید:
  *   selector — انتخابگر هر رسید (.fak-thermal-receipt)
  *   widthMm  — عرض رسید به میلی‌متر
  *   heightMm — ارتفاع کاغذ به میلی‌متر
- *   strings  — متن‌ها: cont (ادامهٔ رسید)، page (برگه %1 از %2)
+ *   strings  — متن‌ها: cont (ادامه رسید)، page (برگه %1 از %2)
  */
 (function () {
   'use strict';
@@ -37,7 +37,7 @@
     return el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
   }
 
-  /** فضای قابل‌استفادهٔ داخل یک برگه (بدون حاشیهٔ داخلی خود رسید). */
+  /** فضای قابل‌استفاده داخل یک برگه (بدون حاشیه داخلی خود رسید). */
   function innerHeight(el) {
     var cs = getComputedStyle(el);
     return pageHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
@@ -96,7 +96,7 @@
     for (var n = table.nextElementSibling; n; n = n.nextElementSibling) tail.push(n);
     var tailH = tail.reduce(function (sum, t) { return sum + outerH(t); }, 0);
 
-    // ارتفاع نوار «ادامه» و شمارهٔ برگه را با نمونهٔ واقعی می‌سنجیم.
+    // ارتفاع نوار «ادامه» و شماره برگه را با نمونه واقعی می‌سنجیم.
     var contProbe = makeCont(1, 2, header);
     el.insertBefore(contProbe, table);
     var contH = outerH(contProbe);
@@ -121,7 +121,7 @@
       used += rowH[i];
     });
     if (used + tailH > avail) {
-      // جمع‌ها در این برگه جا نمی‌شوند؛ برگهٔ جدا (فقط با نوار ادامه).
+      // جمع‌ها در این برگه جا نمی‌شوند؛ برگه جدا (فقط با نوار ادامه).
       pages.push(cur);
       cur = { rows: [], tail: true, onlyTail: true };
     } else {
@@ -145,7 +145,7 @@
     return true;
   }
 
-  /** یک برگه را از روی نسخهٔ کامل رسید می‌سازد: فقط ردیف‌های همین برگه و بخش‌های لازم می‌مانند. */
+  /** یک برگه را از روی نسخه کامل رسید می‌سازد: فقط ردیف‌های همین برگه و بخش‌های لازم می‌مانند. */
   function buildPage(node, page, k, count) {
     var header = node.querySelector('.fak-thermal-header');
     var buyer = node.querySelector('.fak-thermal-buyer');
@@ -183,7 +183,7 @@
     var shop = header ? header.querySelector('.fak-thermal-shop') : null;
     var div = document.createElement('div');
     div.className = 'fak-thermal-cont';
-    var title = (strings.cont || 'ادامهٔ رسید') + (shop ? ' — ' + shop.textContent.trim() : '');
+    var title = (strings.cont || 'ادامه رسید') + (shop ? ' — ' + shop.textContent.trim() : '');
     div.textContent = title;
     if (meta) {
       var small = document.createElement('div');

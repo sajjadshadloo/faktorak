@@ -37,7 +37,7 @@ jQuery(function ($) {
   bindMediaUploader('#upload_logo_button', '#logo_url', 'انتخاب لوگو');
   bindMediaUploader('#upload_signature_button', '#signature_url', 'انتخاب امضا');
 
-  /* پیش‌نمایش زندهٔ لوگو و امضا پس از ورود لینک یا انتخاب از رسانه. */
+  /* پیش‌نمایش زنده لوگو و امضا پس از ورود لینک یا انتخاب از رسانه. */
   function bindMediaPreview(inputSelector, uploaderSelector, previewSelector, placeholder, alt) {
     const $input = $(inputSelector);
     const $uploader = $(uploaderSelector);
@@ -165,17 +165,44 @@ jQuery(function ($) {
     const tabs = wrap.querySelectorAll('.fak-print-fields-tab');
     const fieldActionButtons = wrap.querySelectorAll('[data-fields-action]');
 
+    panels.forEach(function (panel) {
+      let saved = [];
+      try {
+        const parsed = JSON.parse(panel.getAttribute('data-saved-selected') || '[]');
+        if (Array.isArray(parsed) && parsed.length) {
+          saved = parsed;
+        }
+      } catch (e) {}
+      if (!saved.length) {
+        saved = Array.prototype.map.call(
+          panel.querySelectorAll('input[type="checkbox"]:checked'),
+          function (cb) { return cb.value; }
+        );
+      }
+      panel._savedSelected = saved;
+
+      panel.addEventListener('change', function (e) {
+        if (!e.target || e.target.type !== 'checkbox') return;
+        panel._savedSelected = Array.prototype.map.call(
+          panel.querySelectorAll('input[type="checkbox"]:checked'),
+          function (cb) { return cb.value; }
+        );
+      });
+    });
+
     function syncFieldMode() {
       const selectedRadio = wrap.querySelector('input[name$="[print_field_mode]"]:checked');
       const isSelected = selectedRadio ? selectedRadio.value === 'selected' : false;
       panels.forEach(function (panel) {
         panel.setAttribute('aria-disabled', isSelected ? 'false' : 'true');
+        const saved = Array.isArray(panel._savedSelected) ? panel._savedSelected : [];
         panel.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.checked = isSelected ? (saved.indexOf(cb.value) !== -1) : true;
           cb.disabled = !isSelected;
         });
-        panel.querySelectorAll('[data-fields-action]').forEach(function (button) {
-          button.disabled = !isSelected;
-        });
+      });
+      fieldActionButtons.forEach(function (button) {
+        button.disabled = !isSelected;
       });
     }
     modeRadios.forEach(function (r) { r.addEventListener('change', syncFieldMode); });
@@ -193,13 +220,16 @@ jQuery(function ($) {
 
     fieldActionButtons.forEach(function (button) {
       button.addEventListener('click', function () {
-        const panel = button.closest('.fak-print-fields-panel');
+        const panel = wrap.querySelector('.fak-print-fields-panel.is-active');
         if (!panel || button.disabled) return;
 
         const shouldCheck = button.getAttribute('data-fields-action') === 'all';
         panel.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
           cb.checked = shouldCheck;
         });
+        panel._savedSelected = shouldCheck
+          ? Array.prototype.map.call(panel.querySelectorAll('input[type="checkbox"]'), function (cb) { return cb.value; })
+          : [];
       });
     });
   })();
@@ -224,8 +254,15 @@ jQuery(function ($) {
   if ($bulkForm.length) {
     function updateBulkSelectedCount() {
       const selected = $bulkForm.find('.faktorak-bulk-item:checked').length;
-      $bulkForm.find('.faktorak-bulk-selected-count').text(selected + ' انتخاب شده');
+      const $badge = $bulkForm.find('.faktorak-bulk-selected-count');
+      if (selected > 0) {
+        const fa = String(selected).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[Number(d)]; });
+        $badge.text(fa + ' مورد انتخاب شده').prop('hidden', false);
+      } else {
+        $badge.text('').prop('hidden', true);
+      }
     }
+    updateBulkSelectedCount();
 
     $bulkForm.on('change', '.faktorak-bulk-check-all', function () {
       const checked = $(this).is(':checked');
@@ -279,10 +316,26 @@ jQuery(function ($) {
   function closeLinksModal($modal) {
     if (!$modal.length) return;
     $modal.attr('hidden', true).removeClass('is-open');
+    $modal.find('.faktorak-delete-confirm').prop('hidden', true);
+    $modal.find('.faktorak-delete-trigger').prop('hidden', false);
     if (!$('.faktorak-links-modal.is-open').length) {
       $('body').removeClass('faktorak-modal-open');
     }
   }
+
+  $(document).on('click', '.faktorak-delete-trigger', function (e) {
+    e.preventDefault();
+    const $footer = $(this).closest('.faktorak-links-modal__footer');
+    $(this).prop('hidden', true);
+    $footer.find('.faktorak-delete-confirm').prop('hidden', false);
+  });
+
+  $(document).on('click', '.faktorak-delete-cancel', function (e) {
+    e.preventDefault();
+    const $footer = $(this).closest('.faktorak-links-modal__footer');
+    $footer.find('.faktorak-delete-confirm').prop('hidden', true);
+    $footer.find('.faktorak-delete-trigger').prop('hidden', false);
+  });
 
   $('.faktorak-links-modal[data-auto-open="1"]').each(function () {
     const $modal = $(this);
@@ -319,13 +372,6 @@ jQuery(function ($) {
     }
   });
 
-  // تأیید حذف فاکتور دستی
-  $(document).on('click', '.faktorak-delete-manual-invoice', function (e) {
-    if (!window.confirm('از حذف این فاکتور دستی مطمئن هستید؟')) {
-      e.preventDefault();
-    }
-  });
-
   // دکمه «کپی شماره کارت» در تب پشتیبانی
   $(document).on('click', '[data-faktorak-copy]', function () {
     const button = this;
@@ -351,4 +397,13 @@ jQuery(function ($) {
       done();
     }
   });
+});
+
+jQuery(function ($) {
+  if (window.innerWidth <= 782) {
+    const activeTab = document.querySelector('.faktorak-admin-page .fak-tabs-nav a.active');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+  }
 });

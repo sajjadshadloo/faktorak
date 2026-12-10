@@ -15,7 +15,7 @@ class Faktorak_Order_Export {
     }
 
     /**
-     * ترجیحات ذخیره‌شدهٔ کاربر فعلی برای ستون‌های خروجی سفارشات.
+     * ترجیحات ذخیره‌شده کاربر فعلی برای ستون‌های خروجی سفارشات.
      *
      * @return array{mode:string,fields:string[]}
      */
@@ -31,7 +31,7 @@ class Faktorak_Order_Export {
     }
 
     /**
-     * ذخیرهٔ خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
+     * ذخیره خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
      */
     public static function ajax_save_field_prefs() {
         if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) ) {
@@ -118,21 +118,24 @@ class Faktorak_Order_Export {
                 <div class="fak-fields-card fak-field-prefs-autosave"
                      id="faktorak-order-field-prefs"
                      data-ajax-action="faktorak_save_order_export_fields"
-                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>">
+                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>"
+                     data-saved-custom="<?php echo esc_attr( wp_json_encode( array_values( (array) $saved_prefs['fields'] ) ) ); ?>">
                     <div class="fak-fields-head">
                         <div>
-                            <strong>موارد داخل خروجی</strong>
-                            <span>روی «همه موارد» همه ستون‌ها/اطلاعات ثبت می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده خروجی گرفته می‌شوند. انتخاب شما خودکار ذخیره می‌شود.</span>
+                            <div class="fak-fields-title-row">
+                                <strong>موارد داخل خروجی</strong>
+                                <span class="fak-field-prefs-status" aria-live="polite">ذخیره شد</span>
+                            </div>
+                            <span>ستون‌های فایل خروجی و جدول پیش‌نمایش را مشخص کنید (تغییرات خودکار ذخیره می‌شوند).</span>
                         </div>
                         <div class="fak-choice-group" role="radiogroup" aria-label="نوع ستون‌های خروجی">
                             <label><input type="radio" name="export_field_mode" value="all" <?php checked( $saved_prefs['mode'], 'all' ); ?>> همه موارد</label>
                             <label><input type="radio" name="export_field_mode" value="custom" <?php checked( $saved_prefs['mode'], 'custom' ); ?>> انتخابی</label>
                         </div>
-                        <span class="fak-field-prefs-status" aria-live="polite"></span>
                     </div>
                     <div class="fak-field-grid" id="faktorak-field-grid" aria-disabled="<?php echo ( 'custom' === $saved_prefs['mode'] ) ? 'false' : 'true'; ?>">
                         <?php foreach ( $columns as $key => $label ) :
-                            $is_checked = empty( $saved_prefs['fields'] ) ? true : in_array( $key, $saved_prefs['fields'], true );
+                            $is_checked = ( 'custom' !== $saved_prefs['mode'] ) || empty( $saved_prefs['fields'] ) || in_array( $key, $saved_prefs['fields'], true );
                             ?>
                             <label class="fak-field-chip">
                                 <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( 'custom' !== $saved_prefs['mode'] ); ?>>
@@ -148,6 +151,7 @@ class Faktorak_Order_Export {
                         <span>اگر سفارشی انتخاب نشود، خروجی از آخرین سفارش‌های همین لیست گرفته می‌شود.</span>
                     </div>
                     <div class="fak-export-actions">
+                        <span class="fak-selected-count" id="faktorak-selected-count" hidden></span>
                         <button type="submit" class="button fak-black-btn" data-format="csv">دریافت CSV</button>
                         <button type="submit" class="button fak-black-btn" data-format="excel">دریافت Excel</button>
                         <button type="submit" class="button fak-outline-btn" data-format="pdf">فاکتور PDF دسته‌جمعی</button>
@@ -155,34 +159,57 @@ class Faktorak_Order_Export {
                 </div>
 
                 <div class="fak-table-wrap fak-scrollable-preview">
+                    <?php
+                    $is_custom_cols = ( 'custom' === $saved_prefs['mode'] );
+                    $show_col       = function( $key ) use ( $is_custom_cols, $saved_prefs ) {
+                        return ! $is_custom_cols || in_array( $key, $saved_prefs['fields'], true );
+                    };
+                    ?>
                     <table class="widefat fixed striped fak-export-table">
                         <thead>
                             <tr>
-                                <td class="check-column"><input type="checkbox" id="faktorak-select-all"></td>
-                                <th>شماره سفارش</th>
-                                <th>تاریخ</th>
-                                <th>وضعیت</th>
-                                <th>نام مشتری</th>
-                                <th>شماره تماس</th>
-                                <th>اقلام سفارش</th>
-                                <th>مبلغ کل</th>
+                                <td class="check-column"><input type="checkbox" id="faktorak-select-all" aria-label="انتخاب همه سفارش‌ها"></td>
+                                <th class="col-order-num">شماره سفارش</th>
+                                <th class="col-order-date" data-export-col="date_created" <?php echo $show_col( 'date_created' ) ? '' : 'hidden'; ?>>تاریخ ثبت</th>
+                                <th class="col-order-status" data-export-col="status" <?php echo $show_col( 'status' ) ? '' : 'hidden'; ?>>وضعیت سفارش</th>
+                                <th class="col-order-customer" data-export-col="billing_full_name" <?php echo $show_col( 'billing_full_name' ) ? '' : 'hidden'; ?>>نام خریدار</th>
+                                <th class="col-order-phone" data-export-col="billing_phone" <?php echo $show_col( 'billing_phone' ) ? '' : 'hidden'; ?>>شماره خریدار</th>
+                                <th class="col-order-items" data-export-col="items" <?php echo $show_col( 'items' ) ? '' : 'hidden'; ?>>اقلام سفارش</th>
+                                <th class="col-order-total" data-export-col="total" <?php echo $show_col( 'total' ) ? '' : 'hidden'; ?>>مبلغ کل</th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php if ( empty( $orders ) ) : ?>
-                            <tr><td colspan="8">سفارشی برای نمایش پیدا نشد.</td></tr>
+                            <tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">سفارشی برای نمایش پیدا نشد.</td></tr>
                         <?php else : ?>
                             <?php foreach ( $orders as $order ) :
-                                $data = self::get_order_export_data( $order ); ?>
+                                $data         = self::get_order_export_data( $order );
+                                $order_status = $order->get_status();
+                                $order_items  = $order->get_items();
+                                ?>
                                 <tr>
                                     <th class="check-column"><input type="checkbox" name="order_ids[]" value="<?php echo esc_attr( $order->get_id() ); ?>"></th>
                                     <td><strong>#<?php echo esc_html( $order->get_order_number() ); ?></strong></td>
-                                    <td><?php echo esc_html( $data['date_created'] ); ?></td>
-                                    <td><?php echo esc_html( wc_get_order_status_name( $order->get_status() ) ); ?></td>
-                                    <td><?php echo esc_html( $data['billing_full_name'] ); ?></td>
-                                    <td><?php echo esc_html( $data['billing_phone'] ); ?></td>
-                                    <td><?php echo esc_html( wp_trim_words( $data['items'], 16, '…' ) ); ?></td>
-                                    <td><?php echo wp_kses_post( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="date_created" <?php echo $show_col( 'date_created' ) ? '' : 'hidden'; ?>><?php echo esc_html( $data['date_created'] ); ?></td>
+                                    <td data-export-col="status" <?php echo $show_col( 'status' ) ? '' : 'hidden'; ?>><span class="fak-order-status-pill is-<?php echo esc_attr( sanitize_html_class( $order_status ) ); ?>"><?php echo esc_html( wc_get_order_status_name( $order_status ) ); ?></span></td>
+                                    <td data-export-col="billing_full_name" <?php echo $show_col( 'billing_full_name' ) ? '' : 'hidden'; ?>><?php echo esc_html( $data['billing_full_name'] ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="billing_phone" <?php echo $show_col( 'billing_phone' ) ? '' : 'hidden'; ?>><?php echo esc_html( $data['billing_phone'] ); ?></td>
+                                    <td data-export-col="items" <?php echo $show_col( 'items' ) ? '' : 'hidden'; ?>>
+                                        <div class="fak-order-items-one-line" title="<?php echo esc_attr( $data['items'] ); ?>">
+                                            <?php
+                                            $total_items = count( $order_items );
+                                            $first_item  = $total_items ? reset( $order_items ) : null;
+                                            if ( $first_item ) :
+                                                ?>
+                                                <span class="fak-order-item-name"><?php echo esc_html( $first_item->get_name() ); ?></span>
+                                                <span class="fak-order-item-qty">×<?php echo esc_html( $first_item->get_quantity() ); ?></span>
+                                                <?php if ( $total_items > 1 ) : ?>
+                                                    <span class="fak-order-item-more">+<?php echo esc_html( $total_items - 1 ); ?></span>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </div>
+                                    </td>
+                                    <td data-export-col="total" <?php echo $show_col( 'total' ) ? '' : 'hidden'; ?>><strong><?php echo wp_kses_post( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ); ?></strong></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

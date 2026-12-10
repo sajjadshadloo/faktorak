@@ -17,7 +17,7 @@ class Faktorak_User_Export {
     }
 
     /**
-     * ترجیحات ذخیره‌شدهٔ کاربر فعلی برای ستون‌های خروجی کاربران.
+     * ترجیحات ذخیره‌شده کاربر فعلی برای ستون‌های خروجی کاربران.
      *
      * @return array{mode:string,fields:string[]}
      */
@@ -33,7 +33,7 @@ class Faktorak_User_Export {
     }
 
     /**
-     * ذخیرهٔ خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
+     * ذخیره خودکار حالت/فیلدهای انتخابی از طریق AJAX (هنگام تیک‌زدن).
      */
     public static function ajax_save_field_prefs() {
         if ( ! current_user_can( 'list_users' ) ) {
@@ -120,21 +120,24 @@ class Faktorak_User_Export {
                 <div class="fak-fields-card fak-field-prefs-autosave"
                      id="faktorak-user-field-prefs"
                      data-ajax-action="faktorak_save_user_export_fields"
-                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>">
+                     data-ajax-nonce="<?php echo esc_attr( wp_create_nonce( self::FIELD_PREFS_NONCE ) ); ?>"
+                     data-saved-custom="<?php echo esc_attr( wp_json_encode( array_values( (array) $saved_prefs['fields'] ) ) ); ?>">
                     <div class="fak-fields-head">
                         <div>
-                            <strong>موارد داخل خروجی</strong>
-                            <span>روی «همه موارد» همه ستون‌ها خروجی گرفته می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده. انتخاب شما خودکار ذخیره می‌شود.</span>
+                            <div class="fak-fields-title-row">
+                                <strong>موارد داخل خروجی</strong>
+                                <span class="fak-field-prefs-status" aria-live="polite">ذخیره شد</span>
+                            </div>
+                            <span>ستون‌های فایل خروجی و جدول پیش‌نمایش را مشخص کنید (تغییرات خودکار ذخیره می‌شوند).</span>
                         </div>
                         <div class="fak-choice-group" role="radiogroup" aria-label="نوع ستون‌های خروجی کاربران">
                             <label><input type="radio" name="export_field_mode" value="all" <?php checked( $saved_prefs['mode'], 'all' ); ?>> همه موارد</label>
                             <label><input type="radio" name="export_field_mode" value="custom" <?php checked( $saved_prefs['mode'], 'custom' ); ?>> انتخابی</label>
                         </div>
-                        <span class="fak-field-prefs-status" aria-live="polite"></span>
                     </div>
                     <div class="fak-field-grid" id="faktorak-user-field-grid" aria-disabled="<?php echo ( 'custom' === $saved_prefs['mode'] ) ? 'false' : 'true'; ?>">
                         <?php foreach ( $columns as $key => $label ) :
-                            $is_checked = empty( $saved_prefs['fields'] ) ? true : in_array( $key, $saved_prefs['fields'], true );
+                            $is_checked = ( 'custom' !== $saved_prefs['mode'] ) || empty( $saved_prefs['fields'] ) || in_array( $key, $saved_prefs['fields'], true );
                             ?>
                             <label class="fak-field-chip">
                                 <input type="checkbox" name="export_fields[]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $is_checked ); ?> <?php disabled( 'custom' !== $saved_prefs['mode'] ); ?>>
@@ -156,33 +159,50 @@ class Faktorak_User_Export {
                 </div>
 
                 <div class="fak-table-wrap fak-scrollable-preview">
+                    <?php
+                    $is_custom_ucols = ( 'custom' === $saved_prefs['mode'] );
+                    $show_ucol       = function( $keys ) use ( $is_custom_ucols, $saved_prefs ) {
+                        if ( ! $is_custom_ucols ) {
+                            return true;
+                        }
+                        foreach ( (array) $keys as $k ) {
+                            if ( in_array( $k, $saved_prefs['fields'], true ) ) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    };
+                    ?>
                     <table class="widefat fixed striped fak-export-table">
                         <thead>
                             <tr>
-                                <td class="check-column"><input type="checkbox" id="faktorak-user-select-all"></td>
-                                <th>شناسه</th>
-                                <th>نام کاربری</th>
-                                <th>نام کامل</th>
-                                <th>ایمیل</th>
-                                <th>موبایل</th>
-                                <th>نقش</th>
-                                <th>تاریخ عضویت</th>
+                                <td class="check-column"><input type="checkbox" id="faktorak-user-select-all" aria-label="انتخاب همه کاربران"></td>
+                                <th class="col-user-id">شناسه کاربر</th>
+                                <th class="col-user-login" data-export-col="username" <?php echo $show_ucol( 'username' ) ? '' : 'hidden'; ?>>نام کاربری</th>
+                                <th class="col-user-name" data-export-col="full_name" <?php echo $show_ucol( array( 'first_name', 'last_name' ) ) ? '' : 'hidden'; ?>>نام کامل</th>
+                                <th class="col-user-email" data-export-col="email" <?php echo $show_ucol( 'email' ) ? '' : 'hidden'; ?>>ایمیل</th>
+                                <th class="col-user-phone" data-export-col="billing_phone" <?php echo $show_ucol( 'billing_phone' ) ? '' : 'hidden'; ?>>موبایل</th>
+                                <th class="col-user-role" data-export-col="role" <?php echo $show_ucol( 'role' ) ? '' : 'hidden'; ?>>نقش</th>
+                                <th class="col-user-date" data-export-col="registered_date" <?php echo $show_ucol( 'registered_date' ) ? '' : 'hidden'; ?>>تاریخ عضویت</th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php if ( empty( $users ) ) : ?>
-                            <tr><td colspan="8">کاربری برای نمایش پیدا نشد.</td></tr>
+                            <tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">کاربری برای نمایش پیدا نشد.</td></tr>
                         <?php else : ?>
-                            <?php foreach ( $users as $user ) : ?>
+                            <?php foreach ( $users as $user ) :
+                                $full_name = trim( $user->first_name . ' ' . $user->last_name ) ?: '—';
+                                $phone     = get_user_meta( $user->ID, 'billing_phone', true ) ?: '—';
+                                ?>
                                 <tr>
                                     <th class="check-column"><input type="checkbox" name="user_ids[]" value="<?php echo esc_attr( $user->ID ); ?>"></th>
                                     <td><strong>#<?php echo esc_html( $user->ID ); ?></strong></td>
-                                    <td><?php echo esc_html( $user->user_login ); ?></td>
-                                    <td><?php echo esc_html( trim( $user->first_name . ' ' . $user->last_name ) ?: '—' ); ?></td>
-                                    <td><?php echo esc_html( $user->user_email ); ?></td>
-                                    <td><?php echo esc_html( get_user_meta( $user->ID, 'billing_phone', true ) ?: '—' ); ?></td>
-                                    <td><?php echo esc_html( self::user_role_label( $user ) ); ?></td>
-                                    <td><?php echo esc_html( mysql2date( 'Y-m-d', $user->user_registered ) ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="username" title="<?php echo esc_attr( $user->user_login ); ?>" <?php echo $show_ucol( 'username' ) ? '' : 'hidden'; ?>><?php echo esc_html( $user->user_login ); ?></td>
+                                    <td data-export-col="full_name" title="<?php echo esc_attr( $full_name ); ?>" <?php echo $show_ucol( array( 'first_name', 'last_name' ) ) ? '' : 'hidden'; ?>><?php echo esc_html( $full_name ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="email" title="<?php echo esc_attr( $user->user_email ); ?>" <?php echo $show_ucol( 'email' ) ? '' : 'hidden'; ?>><?php echo esc_html( $user->user_email ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="billing_phone" <?php echo $show_ucol( 'billing_phone' ) ? '' : 'hidden'; ?>><?php echo esc_html( $phone ); ?></td>
+                                    <td data-export-col="role" <?php echo $show_ucol( 'role' ) ? '' : 'hidden'; ?>><?php echo esc_html( self::user_role_label( $user ) ); ?></td>
+                                    <td class="fak-col-ltr" data-export-col="registered_date" <?php echo $show_ucol( 'registered_date' ) ? '' : 'hidden'; ?>><?php echo esc_html( mysql2date( 'Y-m-d', $user->user_registered ) ); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

@@ -1,9 +1,9 @@
 <?php
 /**
- * نظرسنجی کوتاه و اختیاری برای مدیر سایت (فقط در صفحهٔ تنظیمات فاکتورک).
+ * نظرسنجی کوتاه و اختیاری برای مدیر سایت (فقط در صفحه تنظیمات فاکتورک).
  *
  * - فقط وقتی دیده می‌شود که فاکتورک پرو فعال نیست و مدیر هنوز پاسخ نداده یا کارت را نبسته است.
- * - هیچ چیز خودکار ارسال نمی‌شود؛ فقط با کلیک روی «ارسال ناشناس» و فقط پاسخ همین سه سؤال و نسخهٔ افزونه.
+ * - هیچ چیز خودکار ارسال نمی‌شود؛ فقط با کلیک روی «ارسال ناشناس» و فقط پاسخ همین سه سؤال و نسخه افزونه.
  * - نام، ایمیل، آدرس سایت و اطلاعات سفارش‌ها هرگز ارسال نمی‌شود.
  */
 
@@ -29,15 +29,15 @@ class Faktorak_Survey {
                 'price'    => 'قیمتش برایم زیاد است',
                 'unknown'  => 'نمی‌دانم پرو دقیقاً چه چیزی اضافه می‌کند',
                 'missing'  => 'قابلیتی می‌خواهم که پرو ندارد',
-                'enough'   => 'نسخهٔ رایگان برایم کافی است',
+                'enough'   => 'نسخه رایگان برایم کافی است',
             ),
             'feature' => array(
                 'tracking'  => 'رهگیری مرسوله و پیامک به مشتری',
                 'cardcard'  => 'پرداخت کارت‌به‌کارت با تأیید فیش',
-                'shipping'  => 'حمل‌ونقل پیشرفته (هزینهٔ ارسال بر اساس شهر، استان، وزن و مبلغ خرید)',
+                'shipping'  => 'حمل‌ونقل پیشرفته (هزینه ارسال بر اساس شهر، استان، وزن و مبلغ خرید)',
                 'templates' => 'قالب‌های بیشتر فاکتور و برچسب',
                 'numbering' => 'شماره‌گذاری فاکتور',
-                'email'     => 'دکمهٔ فاکتور در ایمیل سفارش',
+                'email'     => 'دکمه فاکتور در ایمیل سفارش',
             ),
         );
     }
@@ -100,7 +100,7 @@ class Faktorak_Survey {
             <div class="fak-survey__bar">
                 <div class="fak-survey__intro">
                     <h2 id="fak-survey-title" class="fak-survey__title">دو دقیقه به ما کمک کن فاکتورک بهتر شود</h2>
-                    <p class="fak-survey__lead">سه سؤال کوتاه دربارهٔ فاکتورک پرو. پاسخ‌ها ناشناس‌اند و فقط برای تصمیم دربارهٔ آیندهٔ افزونه استفاده می‌شوند.</p>
+                    <p class="fak-survey__lead">سه سؤال کوتاه درباره فاکتورک پرو. پاسخ‌ها ناشناس‌اند و فقط برای تصمیم درباره آینده افزونه استفاده می‌شوند.</p>
                 </div>
                 <button type="button" class="button button-primary fak-survey__open" data-fak-survey-open aria-haspopup="dialog">شروع نظرسنجی</button>
             </div>
@@ -109,7 +109,7 @@ class Faktorak_Survey {
             <div class="fak-survey__backdrop" data-fak-survey-close></div>
             <div class="fak-survey__dialog" role="dialog" aria-modal="true" aria-labelledby="fak-survey-dialog-title" tabindex="-1">
             <button type="button" class="fak-survey__x" data-fak-survey-close aria-label="بستن">&times;</button>
-            <h2 id="fak-survey-dialog-title" class="fak-survey__dialog-title">سه سؤال کوتاه دربارهٔ فاکتورک</h2>
+            <h2 id="fak-survey-dialog-title" class="fak-survey__dialog-title">سه سؤال کوتاه درباره فاکتورک</h2>
 
             <form class="fak-survey__form" novalidate>
                 <fieldset class="fak-survey__group">

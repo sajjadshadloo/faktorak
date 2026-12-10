@@ -1,4 +1,4 @@
-/* آکاردئون بخش‌های صفحهٔ تنظیمات — با settings-accordion.js. برای حذف، هر دو فایل را پاک کنید. */
+/* آکاردئون بخش‌های صفحه تنظیمات — با settings-accordion.js. برای حذف، هر دو فایل را پاک کنید. */
 
 .fak-acc > .fak-section-heading {
   position: relative;
@@ -23,7 +23,7 @@
   min-width: 0;
 }
 
-/* بسته: توضیح بلند پنهان و خلاصهٔ وضعیت دیده می‌شود. باز: برعکس. */
+/* بسته: توضیح بلند پنهان و خلاصه وضعیت دیده می‌شود. باز: برعکس. */
 .fak-acc .fak-acc-summary {
   margin: 0;
   color: #153677;
@@ -49,14 +49,14 @@
   width: 9px;
   height: 9px;
   margin-inline-start: auto;
-  border-inline-end: 2px solid #6b7280;
+  border-right: 2px solid #6b7280;
   border-bottom: 2px solid #6b7280;
-  transform: rotate(45deg);
+  transform: rotate(135deg);
   transition: transform 0.15s ease;
 }
 
 .fak-acc.is-open .fak-acc-chevron {
-  transform: rotate(-135deg);
+  transform: rotate(45deg);
 }
 
 .fak-acc > .fak-section-heading:hover .fak-acc-chevron {

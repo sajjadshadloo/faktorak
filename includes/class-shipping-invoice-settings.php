@@ -50,7 +50,7 @@ class Faktorak_Shipping_Invoice_Settings {
             'enable_item_images'      => 'no',
             // تاریخ شمسی در فاکتور و برچسب؛ پیش‌فرض خاموش = رفتار قبلی
             'use_jalali_dates'        => 'no',
-            // اندازهٔ کاغذ رسید حرارتی و برچسب پستی؛ پیش‌فرض = رفتار قبلی افزونه
+            // اندازه کاغذ رسید حرارتی و برچسب پستی؛ پیش‌فرض = رفتار قبلی افزونه
             'thermal_paper'           => 'roll80',
             'company_legal_name'      => '',
             'company_national_id'     => '',
@@ -58,6 +58,9 @@ class Faktorak_Shipping_Invoice_Settings {
             'company_registration_number' => '',
             // نمایش انتخابی فیلدها در چاپ فاکتور/لیبل حرارتی
             'print_field_mode'        => 'all',
+            // اندازهٔ متن و چاپ پررنگ در قالب‌های خود فاکتورک؛ پیش‌فرض = ظاهر قبلی
+            'print_text_size'         => 'normal',
+            'print_bold'              => 'no',
             'print_fields_classic'    => array(),
             'print_fields_modern'     => array(),
             'print_fields_thermal'    => array(),
@@ -181,12 +184,21 @@ class Faktorak_Shipping_Invoice_Settings {
         $print_field_mode      = sanitize_key( $input['print_field_mode'] ?? 'all' );
         $s['print_field_mode'] = in_array( $print_field_mode, array( 'all', 'selected' ), true ) ? $print_field_mode : 'all';
 
+        $print_text_size      = sanitize_key( $input['print_text_size'] ?? 'normal' );
+        $s['print_text_size'] = array_key_exists( $print_text_size, faktorak_get_print_text_sizes() ) ? $print_text_size : 'normal';
+        $s['print_bold']      = ( isset( $input['print_bold'] ) && 'yes' === $input['print_bold'] ) ? 'yes' : 'no';
+
+        $existing_settings = (array) get_option( self::OPTION_NAME, array() );
         foreach ( array( 'classic', 'modern', 'thermal', 'label', 'official' ) as $tpl_key ) {
             $option_key = 'print_fields_' . $tpl_key;
             $allowed    = array_keys( faktorak_get_print_template_fields( $tpl_key ) );
-            $submitted  = isset( $input[ $option_key ] ) ? (array) $input[ $option_key ] : array();
-            $submitted  = array_map( 'sanitize_key', wp_unslash( $submitted ) );
-            $s[ $option_key ] = array_values( array_intersect( $allowed, $submitted ) );
+            if ( 'selected' !== $s['print_field_mode'] && isset( $existing_settings[ $option_key ] ) && is_array( $existing_settings[ $option_key ] ) ) {
+                $s[ $option_key ] = array_values( array_intersect( $allowed, array_map( 'sanitize_key', $existing_settings[ $option_key ] ) ) );
+            } else {
+                $submitted        = isset( $input[ $option_key ] ) ? (array) $input[ $option_key ] : array();
+                $submitted        = array_map( 'sanitize_key', wp_unslash( $submitted ) );
+                $s[ $option_key ] = array_values( array_intersect( $allowed, $submitted ) );
+            }
         }
 
         return $s;
@@ -302,7 +314,7 @@ class Faktorak_Shipping_Invoice_Settings {
 
                     <div class="fak-side-col">
                         <aside class="fak-card fak-settings-card fak-status-card">
-                            <h2 class="fak-card-title">خلاصهٔ فعال‌سازی</h2>
+                            <h2 class="fak-card-title">خلاصه فعال‌سازی</h2>
                             <div class="fak-status-list">
                                 <?php
                                 $summary_items = array(
@@ -336,8 +348,8 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <div class="fak-card fak-shortcode-card">
                                     <div class="fak-shortcode-head">
                                         <div>
-                                            <div class="fak-shortcode-title">دکمهٔ فاکتور</div>
-                                            <div class="fak-shortcode-desc">در صفحهٔ مشاهده سفارش، بدون ID هم کار می‌کند.</div>
+                                            <div class="fak-shortcode-title">دکمه فاکتور</div>
+                                            <div class="fak-shortcode-desc">در صفحه مشاهده سفارش، بدون ID هم کار می‌کند.</div>
                                         </div>
                                         <button type="button" class="button fak-copy-btn fak-copy-btn--inline" data-target="#fak-sc-invoice">کپی</button>
                                     </div>
@@ -347,7 +359,7 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <div class="fak-card fak-shortcode-card">
                                     <div class="fak-shortcode-head">
                                         <div>
-                                            <div class="fak-shortcode-title">دکمهٔ پیش‌فاکتور</div>
+                                            <div class="fak-shortcode-title">دکمه پیش‌فاکتور</div>
                                             <div class="fak-shortcode-desc">از سبد فعلی کاربر یک سفارش «پیش‌فاکتور» می‌سازد.</div>
                                         </div>
                                         <button type="button" class="button fak-copy-btn fak-copy-btn--inline" data-target="#fak-sc-proforma">کپی</button>
@@ -358,8 +370,8 @@ class Faktorak_Shipping_Invoice_Settings {
                                 <div class="fak-card fak-shortcode-card">
                                     <div class="fak-shortcode-head">
                                         <div>
-                                            <div class="fak-shortcode-title">نقشهٔ تسویه‌حساب</div>
-                                            <div class="fak-shortcode-desc">پس از انتخاب حالت «نمایش با شورت‌کد»، آن را در صفحهٔ تسویه‌حساب یا ویجت شورت‌کد المنتور قرار دهید.</div>
+                                            <div class="fak-shortcode-title">نقشه تسویه‌حساب</div>
+                                            <div class="fak-shortcode-desc">پس از انتخاب حالت «نمایش با شورت‌کد»، آن را در صفحه تسویه‌حساب یا ویجت شورت‌کد المنتور قرار دهید.</div>
                                         </div>
                                         <button type="button" class="button fak-copy-btn fak-copy-btn--inline" data-target="#fak-sc-map">کپی</button>
                                     </div>
@@ -370,9 +382,24 @@ class Faktorak_Shipping_Invoice_Settings {
 
                         <?php if ( ! Faktorak_Pro_Promotion::is_active() ) : ?>
                             <aside class="fak-promo-card">
-                                <span class="fak-promo-kicker">فاکتورک پرو</span>
-                                <strong class="fak-promo-title">امکانات بیشتر برای مدیریت سفارش‌ها</strong>
-                                <p>حمل‌ونقل پیشرفته: هزینهٔ ارسال را بر اساس شهر، استان، وزن و مبلغ خرید تنظیم کن. به‌علاوه رهگیری مرسوله با پیامک خودکار، کارت‌به‌کارت با تأیید فیش، و قالب‌های پیشرفته فاکتور و برچسب.</p>
+                                <span class="fak-promo-kicker">نسخهٔ حرفه‌ای فاکتورک پرو</span>
+                                <strong class="fak-promo-title">امکانات پیشرفته برای مدیریت سفارش‌ها</strong>
+                                <p>فروشگاه خود را بدون نیاز به چند افزونهٔ پراکنده کامل کنید:</p>
+                                <ul class="fak-promo-features">
+                                    <li><span>قالب‌های حرفه‌ای و رسید حرارتی</span><small>پرو</small></li>
+                                    <li><span>رهگیری مرسوله + پیامک خودکار</span><small>پرو</small></li>
+                                    <li><span>حمل‌ونقل شرطی شهر، وزن و مبلغ</span><small>پرو</small></li>
+                                    <li><span>کارت‌به‌کارت و فاکتور ایمیل خودکار</span><small>پرو</small></li>
+                                </ul>
+                                <?php if ( ! Faktorak_Pro_Promotion::is_installed() ) : ?>
+                                    <div class="fak-promo-coupon">
+                                        <span class="fak-promo-coupon-text">هدیه نسخه رایگان: <strong>۲۰٪ تخفیف</strong> خرید پرو</span>
+                                        <div class="fak-promo-coupon-row">
+                                            <code class="fak-promo-coupon-code">FAKTORAK20</code>
+                                            <button type="button" class="button button-small fak-promo-coupon-copy" data-faktorak-copy="FAKTORAK20">کپی کد</button>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
                                 <a class="fak-promo-action" href="<?php echo esc_url( Faktorak_Pro_Promotion::action_url() ); ?>"><?php echo esc_html( Faktorak_Pro_Promotion::action_label() ); ?></a>
                             </aside>
                         <?php endif; ?>
@@ -429,7 +456,7 @@ class Faktorak_Shipping_Invoice_Settings {
      */
     public function get_invoice_template_choices() {
         $choices = array(
-            'modern'  => array( 'label' => 'قالب مدرن (پیشنهادی)', 'description' => 'نسخهٔ جدید با رابط تمیز و پرینت بهینه.' ),
+            'modern'  => array( 'label' => 'قالب مدرن (پیشنهادی)', 'description' => 'نسخه جدید با رابط تمیز و پرینت بهینه.' ),
             'classic' => array( 'label' => 'قالب کلاسیک', 'description' => 'همان قالب قبلی افزونه.' ),
         );
         return $this->normalize_template_choices( apply_filters( 'faktorak_invoice_template_choices', $choices ), $choices );
@@ -437,7 +464,7 @@ class Faktorak_Shipping_Invoice_Settings {
 
     /**
      * فهرست قالب‌های برچسب پستی (فیلتر `faktorak_label_template_choices`).
-     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     * بدون افزونه جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
      */
     public function get_label_template_choices() {
         $choices = array(
@@ -448,7 +475,7 @@ class Faktorak_Shipping_Invoice_Settings {
 
     /**
      * فهرست قالب‌های فاکتور رسمی (فیلتر `faktorak_official_template_choices`).
-     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     * بدون افزونه جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
      */
     public function get_official_template_choices() {
         $choices = array(
@@ -459,7 +486,7 @@ class Faktorak_Shipping_Invoice_Settings {
 
     /**
      * فهرست قالب‌های رسید حرارتی (فیلتر `faktorak_thermal_template_choices`).
-     * بدون افزونهٔ جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
+     * بدون افزونه جانبی فقط یک گزینه وجود دارد و هیچ کنترلی نمایش داده نمی‌شود.
      */
     public function get_thermal_template_choices() {
         $choices = array(
@@ -532,7 +559,7 @@ class Faktorak_Shipping_Invoice_Settings {
     /**
      * فقط وقتی «فاکتور رسمی» روشن است دیده می‌شود (همان data-requires-official
      * که admin-settings.js با تیک زدن/برداشتن سوییچ enable_official_invoice
-     * مخفی/آشکار می‌کند)، و فقط وقتی افزونهٔ جانبی گزینهٔ دومی اضافه کرده باشد.
+     * مخفی/آشکار می‌کند)، و فقط وقتی افزونه جانبی گزینه دومی اضافه کرده باشد.
      */
     public function official_template_html() {
         $choices = $this->get_official_template_choices();
@@ -574,7 +601,7 @@ class Faktorak_Shipping_Invoice_Settings {
                             <strong><?php echo esc_html( $choice['label'] ); ?></strong>
                             <?php if ( ! empty( $choice['badge'] ) ) : ?><span class="fak-template-badge"><?php echo esc_html( $choice['badge'] ); ?></span><?php endif; ?>
                         </span>
-                        <span class="fak-template-preview" aria-hidden="true"></span>
+                        <span class="fak-template-preview" aria-hidden="true"><?php echo $this->get_builtin_template_preview_svg( $setting_key, $key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
                         <?php if ( ! empty( $choice['description'] ) ) : ?><span class="fak-template-desc"><?php echo esc_html( $choice['description'] ); ?></span><?php endif; ?>
                         <?php if ( ! empty( $choice['edit_url'] ) ) : ?><a class="fak-template-edit" href="<?php echo esc_url( $choice['edit_url'] ); ?>">✎ ویرایش قالب</a><?php endif; ?>
                     </span>
@@ -582,6 +609,28 @@ class Faktorak_Shipping_Invoice_Settings {
             <?php endforeach; ?>
         </div>
         <?php
+    }
+
+    /**
+     * کاور SVG مینیاتوری برای قالب‌های داخلی تا کارت‌های پایه و پرو ظاهر یک‌دستی داشته باشند.
+     */
+    private function get_builtin_template_preview_svg( $setting_key, $key ) {
+        if ( 'invoice_template' === $setting_key && 'modern' === $key ) {
+            return '<svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="112" fill="#f8fafc"/><rect x="26" y="8" width="128" height="96" rx="6" fill="#fff" stroke="#e2e8f0"/><rect x="34" y="15" width="112" height="16" rx="4" fill="#eef3fb"/><circle cx="136" cy="23" r="4" fill="#153677"/><rect x="42" y="20" width="38" height="5" rx="2" fill="#153677"/><rect x="34" y="38" width="112" height="9" rx="2" fill="#f1f5f9"/><rect x="34" y="51" width="112" height="7" rx="2" fill="#f8fafc" stroke="#f1f5f9"/><rect x="34" y="62" width="112" height="7" rx="2" fill="#f8fafc" stroke="#f1f5f9"/><rect x="34" y="73" width="112" height="7" rx="2" fill="#f8fafc" stroke="#f1f5f9"/><rect x="34" y="86" width="44" height="10" rx="3" fill="#153677"/></svg>';
+        }
+        if ( 'invoice_template' === $setting_key && 'classic' === $key ) {
+            return '<svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="112" fill="#f8fafc"/><rect x="26" y="8" width="128" height="96" rx="2" fill="#fff" stroke="#cbd5e1"/><rect x="34" y="15" width="46" height="6" rx="1" fill="#334155"/><rect x="112" y="15" width="34" height="6" rx="1" fill="#94a3b8"/><line x1="34" y1="28" x2="146" y2="28" stroke="#cbd5e1"/><rect x="34" y="34" width="112" height="44" stroke="#cbd5e1" fill="#fff"/><line x1="34" y1="45" x2="146" y2="45" stroke="#e2e8f0"/><line x1="34" y1="56" x2="146" y2="56" stroke="#e2e8f0"/><line x1="34" y1="67" x2="146" y2="67" stroke="#e2e8f0"/><rect x="34" y="85" width="48" height="10" rx="2" fill="#334155"/></svg>';
+        }
+        if ( 'label_template' === $setting_key && 'standard' === $key ) {
+            return '<svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="112" fill="#f8fafc"/><rect x="22" y="10" width="136" height="92" rx="4" fill="#fff" stroke="#cbd5e1"/><rect x="30" y="18" width="54" height="6" rx="2" fill="#153677"/><rect x="122" y="18" width="26" height="26" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/><rect x="30" y="30" width="80" height="4" rx="2" fill="#94a3b8"/><rect x="30" y="38" width="66" height="4" rx="2" fill="#cbd5e1"/><line x1="30" y1="52" x2="150" y2="52" stroke="#cbd5e1" stroke-dasharray="3 2"/><rect x="30" y="60" width="120" height="32" rx="3" fill="#f8fafc" stroke="#e2e8f0"/><rect x="38" y="68" width="76" height="5" rx="2" fill="#334155"/><rect x="38" y="78" width="96" height="4" rx="2" fill="#94a3b8"/></svg>';
+        }
+        if ( 'official_template' === $setting_key && 'official' === $key ) {
+            return '<svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="112" fill="#f8fafc"/><rect x="16" y="10" width="148" height="92" rx="2" fill="#fff" stroke="#64748b"/><rect x="24" y="17" width="132" height="14" fill="#f1f5f9" stroke="#cbd5e1"/><rect x="64" y="21" width="52" height="5" rx="1" fill="#1e293b"/><rect x="24" y="36" width="132" height="42" fill="#fff" stroke="#cbd5e1"/><line x1="24" y1="48" x2="156" y2="48" stroke="#cbd5e1"/><line x1="24" y1="60" x2="156" y2="60" stroke="#e2e8f0"/><line x1="90" y1="36" x2="90" y2="78" stroke="#e2e8f0"/><rect x="24" y="84" width="52" height="11" rx="2" fill="#1e293b"/></svg>';
+        }
+        if ( 'thermal_template' === $setting_key && 'thermal' === $key ) {
+            return '<svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="112" fill="#f8fafc"/><rect x="52" y="8" width="76" height="96" rx="4" fill="#fff" stroke="#cbd5e1"/><rect x="64" y="16" width="52" height="6" rx="2" fill="#153677"/><line x1="60" y1="28" x2="120" y2="28" stroke="#cbd5e1" stroke-dasharray="2 2"/><rect x="60" y="34" width="60" height="5" rx="1" fill="#94a3b8"/><rect x="60" y="44" width="60" height="5" rx="1" fill="#cbd5e1"/><rect x="60" y="54" width="60" height="5" rx="1" fill="#cbd5e1"/><line x1="60" y1="66" x2="120" y2="66" stroke="#cbd5e1" stroke-dasharray="2 2"/><rect x="60" y="72" width="44" height="7" rx="2" fill="#0f172a"/><rect x="70" y="85" width="40" height="12" rx="2" fill="#f1f5f9" stroke="#cbd5e1"/></svg>';
+        }
+        return '';
     }
 
     public function signature_url_html() {
@@ -670,7 +719,7 @@ class Faktorak_Shipping_Invoice_Settings {
         $this->render_paper_select(
             'thermal_paper',
             'کاغذ رسید حرارتی',
-            'اندازهٔ کاغذی که رسید روی آن چاپ می‌شود. برای برچسب، هر رسید روی یک برگه چاپ می‌شود و اگر بلندتر باشد، کمی ریزتر می‌شود.'
+            'اندازه کاغذی که رسید روی آن چاپ می‌شود. برای برچسب، هر رسید روی یک برگه چاپ می‌شود و اگر بلندتر باشد، کمی ریزتر می‌شود.'
         );
     }
 
@@ -705,9 +754,33 @@ class Faktorak_Shipping_Invoice_Settings {
             'official' => 'فاکتور رسمی',
         );
         $official_enabled = 'yes' === $this->get_setting( 'enable_official_invoice' );
+        $text_size        = (string) $this->get_setting( 'print_text_size' );
+        if ( ! array_key_exists( $text_size, faktorak_get_print_text_sizes() ) ) {
+            $text_size = 'normal';
+        }
+        $print_bold = 'yes' === $this->get_setting( 'print_bold' ) ? 'yes' : 'no';
         ?>
         <section class="fak-fields-card fak-print-fields fak-settings-section" id="faktorak-print-fields">
             <?php $this->render_section_heading( '۴', 'موارد قابل نمایش در خروجی‌های چاپی', 'مشخص کنید در هر قالب چاپ، چه اطلاعاتی نمایش داده شود.' ); ?>
+            <div class="fak-print-look">
+                <div class="fak-print-look-text">
+                    <strong>اندازه و خوانایی متن چاپ</strong>
+                    <span>روی همهٔ قالب‌های فاکتور، برچسب و رسید اثر می‌گذارد. اگر متن چاپ‌شده ریز یا کم‌رنگ است، از اینجا درشت‌ترش کنید.</span>
+                </div>
+                <div class="fak-print-look-controls">
+                    <div class="fak-choice-group" role="radiogroup" aria-label="اندازه متن چاپ">
+                        <?php foreach ( faktorak_get_print_text_sizes() as $size_key => $size_info ) : ?>
+                            <label><input type="radio" name="<?php echo esc_attr( self::OPTION_NAME . '[print_text_size]' ); ?>" value="<?php echo esc_attr( $size_key ); ?>" <?php checked( $text_size, $size_key ); ?>> <?php echo esc_html( $size_info[0] ); ?></label>
+                        <?php endforeach; ?>
+                    </div>
+                    <label class="fak-print-bold">
+                        <input type="hidden" name="<?php echo esc_attr( self::OPTION_NAME . '[print_bold]' ); ?>" value="no">
+                        <input type="checkbox" name="<?php echo esc_attr( self::OPTION_NAME . '[print_bold]' ); ?>" value="yes" <?php checked( $print_bold, 'yes' ); ?>>
+                        <span>چاپ پررنگ (متن مشکی و ضخیم‌تر)</span>
+                    </label>
+                </div>
+            </div>
+
             <div class="fak-fields-head">
                 <div>
                     <span>روی «همه موارد» همه ستون‌ها/اطلاعات مثل قبل نمایش داده می‌شود؛ روی «انتخابی» فقط گزینه‌های تیک‌خورده در هر قالب چاپ می‌شوند.</span>
@@ -719,12 +792,18 @@ class Faktorak_Shipping_Invoice_Settings {
                 </div>
             </div>
 
-            <div class="fak-print-fields-tabs" id="faktorak-print-fields-tabs">
-                <?php $first = true; ?>
-                <?php foreach ( $templates as $tpl_key => $tpl_label ) : ?>
-                    <button type="button" class="fak-print-fields-tab<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>><?php echo esc_html( $tpl_label ); ?></button>
-                    <?php $first = false; ?>
-                <?php endforeach; ?>
+            <div class="fak-print-fields-toolbar">
+                <div class="fak-print-fields-tabs" id="faktorak-print-fields-tabs">
+                    <?php $first = true; ?>
+                    <?php foreach ( $templates as $tpl_key => $tpl_label ) : ?>
+                        <button type="button" class="fak-print-fields-tab<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>><?php echo esc_html( $tpl_label ); ?></button>
+                        <?php $first = false; ?>
+                    <?php endforeach; ?>
+                </div>
+                <div class="fak-print-fields-actions">
+                    <button type="button" class="button button-small" data-fields-action="all" <?php disabled( 'selected' !== $mode ); ?>>انتخاب همه</button>
+                    <button type="button" class="button button-small" data-fields-action="none" <?php disabled( 'selected' !== $mode ); ?>>لغو انتخاب همه</button>
+                </div>
             </div>
 
             <?php
@@ -734,11 +813,7 @@ class Faktorak_Shipping_Invoice_Settings {
                 $selected_key   = 'print_fields_' . $tpl_key;
                 $selected_saved = (array) $this->get_setting( $selected_key );
                 ?>
-                <div class="fak-field-grid fak-print-fields-panel<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" aria-disabled="<?php echo ( 'selected' === $mode ) ? 'false' : 'true'; ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>>
-                    <div class="fak-print-fields-actions">
-                        <button type="button" class="button button-small" data-fields-action="all" <?php disabled( 'selected' !== $mode ); ?>>انتخاب همه</button>
-                        <button type="button" class="button button-small" data-fields-action="none" <?php disabled( 'selected' !== $mode ); ?>>لغو انتخاب همه</button>
-                    </div>
+                <div class="fak-field-grid fak-print-fields-panel<?php echo $first ? ' is-active' : ''; ?>" data-tpl="<?php echo esc_attr( $tpl_key ); ?>" data-saved-selected="<?php echo esc_attr( wp_json_encode( array_values( $selected_saved ) ) ); ?>" aria-disabled="<?php echo ( 'selected' === $mode ) ? 'false' : 'true'; ?>" <?php echo ( 'official' === $tpl_key ) ? 'data-requires-official' : ''; ?> <?php echo ( 'official' === $tpl_key && ! $official_enabled ) ? 'hidden' : ''; ?>>
                     <?php foreach ( $fields as $field_key => $field_label ) :
                         $is_checked = ( 'selected' === $mode ) ? in_array( $field_key, $selected_saved, true ) : true;
                         ?>
@@ -771,12 +846,12 @@ class Faktorak_Shipping_Invoice_Settings {
         $name = self::OPTION_NAME . '[' . $key . ']';
         $descriptions = array(
             'enable_signature'        => 'تصویر امضا یا مهر فروشنده در فاکتور کلاسیک و مدرن چاپ می‌شود.',
-            'show_user_buttons'       => 'دکمهٔ مشاهدهٔ فاکتور در صفحهٔ حساب کاربری مشتری اضافه می‌شود.',
-            'enable_proforma_invoice' => 'دکمهٔ ساخت پیش‌فاکتور از سبد فعلی مشتری به‌صورت خودکار افزوده می‌شود.',
-            'enable_checkout_map'     => 'انتخاب لوکیشن تحویل روی نقشه در صفحهٔ تسویه‌حساب.',
+            'show_user_buttons'       => 'دکمه مشاهده فاکتور در صفحه حساب کاربری مشتری اضافه می‌شود.',
+            'enable_proforma_invoice' => 'دکمه ساخت پیش‌فاکتور از سبد فعلی مشتری به‌صورت خودکار افزوده می‌شود.',
+            'enable_checkout_map'     => 'انتخاب لوکیشن تحویل روی نقشه در صفحه تسویه‌حساب.',
             'enable_item_list'        => 'خروجی لیست مینیمال اقلام سفارش فعال می‌شود.',
             'enable_official_invoice' => 'فیلدهای هویتی شرکت، اطلاعات مالیاتی و تب «فاکتور رسمی» در چاپ اضافه می‌شود.',
-            'use_jalali_dates'        => 'تاریخ سفارش و تاریخ چاپ روی فاکتورها و برچسب‌ها به‌صورت شمسی (مثلاً ۱۴۰۵/۰۸/۰۶) چاپ می‌شود. اگر افزونهٔ تاریخ شمسی نصب داری و تاریخ‌ها الان شمسی‌اند، این گزینه را روشن نکن.',
+            'use_jalali_dates'        => 'تاریخ سفارش و تاریخ چاپ روی فاکتورها و برچسب‌ها به‌صورت شمسی (مثلاً ۱۴۰۵/۰۸/۰۶) چاپ می‌شود. اگر افزونه تاریخ شمسی نصب داری و تاریخ‌ها الان شمسی‌اند، این گزینه را روشن نکن.',
             'enable_item_images'      => 'تصویر کوچک هر کالا کنار نامش در قالب مدرن نمایش داده می‌شود. فقط برای نمایش روی صفحه و PDF مناسب است؛ در چاپ کاغذی جوهر بیشتری می‌برد و در چاپ گروهی چند ده فاکتور، صفحه دیرتر آماده می‌شود. روی قالب حرارتی اثری ندارد.',
         );
         $description = isset( $descriptions[ $key ] ) ? $descriptions[ $key ] : '';

@@ -21,7 +21,7 @@ if ( ! $is_proforma ) {
     $is_proforma = $order->has_status( 'proforma-invoice' ) || 'proforma' === $order->get_meta( '_faktorak_doc_type' );
 }
 // این قالب همیشه سند «عادی» است؛ حتی اگر doc_type سفارش رسمی باشد (مثلاً وقتی
-// دکمهٔ «مشاهده فاکتور» با print_template=regular باز شده). پس عنوان هم نباید
+// دکمه «مشاهده فاکتور» با print_template=regular باز شده). پس عنوان هم نباید
 // «فاکتور رسمی» شود، وگرنه سندی که فیلدهای مالیاتی ندارد خودش را رسمی معرفی می‌کند.
 $invoice_title = $is_proforma ? 'پیش فاکتور' : 'فاکتور';
 
@@ -74,7 +74,7 @@ $items = $order->get_items();
 
 // نمایش انتخابی فیلدها (تنظیمات > موارد داخل چاپ)
 //
-// این قالب فقط فاکتور عادی است، پس تمام فیلدها از مجموعهٔ «classic» خوانده
+// این قالب فقط فاکتور عادی است، پس تمام فیلدها از مجموعه «classic» خوانده
 // می‌شوند. فاکتور رسمی قالب اختصاصی خودش (invoice-template-official.php) را
 // دارد و فیلدهای مالیاتی/هویتی فقط همان‌جا رندر می‌شوند.
 $show_product_id         = faktorak_field_visible( 'classic', 'product_id' );

@@ -25,7 +25,7 @@ body {
   margin: 0 auto;
   background: #fff;
   padding: 4mm 3mm;
-  font-size: 11px;
+  font-size:  calc(11px * var(--fak-fs, 1));
   line-height: 1.75;
   border: 1px solid #e2e6ee; /* فقط برای پیش‌نمایش — در چاپ حذف می‌شود */
 }
@@ -39,13 +39,13 @@ body {
 }
 
 .fak-thermal-shop {
-  font-size: 15px;
+  font-size:  calc(15px * var(--fak-fs, 1));
   font-weight: 700;
   margin-bottom: 2px;
 }
 
 .fak-thermal-meta {
-  font-size: 10.5px;
+  font-size:  calc(10.5px * var(--fak-fs, 1));
 }
 
 .fak-thermal-meta .sep {
@@ -53,7 +53,7 @@ body {
 }
 
 .fak-thermal-seller {
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
   margin-top: 2px;
 }
 
@@ -62,7 +62,7 @@ body {
   border: 1px solid var(--fak-thermal-border);
   padding: 5px 6px;
   margin-bottom: 6px;
-  font-size: 10.5px;
+  font-size:  calc(10.5px * var(--fak-fs, 1));
 }
 
 /* جدول اقلام */
@@ -90,7 +90,7 @@ body {
 
 .fak-thermal-items th {
   font-weight: 700;
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
 }
 
 .fak-thermal-items .col-name {
@@ -117,11 +117,11 @@ body {
 .fak-thermal-summary .final-row th,
 .fak-thermal-summary .final-row td {
   font-weight: 700;
-  font-size: 12px;
+  font-size:  calc(12px * var(--fak-fs, 1));
 }
 
 .fak-thermal-summary .shipping-cell .method {
-  font-size: 9.5px;
+  font-size:  calc(9.5px * var(--fak-fs, 1));
 }
 
 /* حذف نمادهای پیچیده قیمت ووکامرس داخل رسید */
@@ -131,7 +131,7 @@ body {
 
 .fak-thermal-note,
 .fak-thermal-footer {
-  font-size: 10px;
+  font-size:  calc(10px * var(--fak-fs, 1));
   margin-top: 4px;
 }
 
@@ -166,7 +166,7 @@ body {
   padding: 8px 22px;
   text-decoration: none;
   cursor: pointer;
-  font-size: 13px;
+  font-size:  calc(13px * var(--fak-fs, 1));
 }
 
 .print-buttons .button:hover {
@@ -200,14 +200,14 @@ body {
     margin: 0 auto;
     border: 0;
     padding: 2mm 3mm;
-    font-size: 10px;
+    font-size:  calc(10px * var(--fak-fs, 1));
     line-height: 1.55;
   }
 
   .fak-thermal-buyer {
     border: 1px solid var(--fak-thermal-border);
     padding: 4px 5px;
-    font-size: 9.5px;
+    font-size:  calc(9.5px * var(--fak-fs, 1));
   }
 
   .fak-thermal-items th,
@@ -216,7 +216,7 @@ body {
   .fak-thermal-summary td {
     border: 1px solid var(--fak-thermal-border);
     padding: 3px 4px;
-    font-size: 9px;
+    font-size:  calc(9px * var(--fak-fs, 1));
   }
 
   .fak-thermal-items,
@@ -226,7 +226,7 @@ body {
 
   .fak-thermal-summary .final-row th,
   .fak-thermal-summary .final-row td {
-    font-size: 10px;
+    font-size:  calc(10px * var(--fak-fs, 1));
   }
 
   .print-buttons {
@@ -238,6 +238,6 @@ body {
 .fak-item-sku {
   display: block;
   margin-top: 1px;
-  font-size: 9px;
+  font-size:  calc(9px * var(--fak-fs, 1));
   direction: ltr;
 }
